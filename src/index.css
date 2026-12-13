@@ -7,34 +7,32 @@
   --bg-outer: #dfe3d8;
   --bg-surface: #f5f6f1;
   --bg-header: #ecefe6;
-  --bg-subtle: #e8ECE1;
-  --bg-hover: #dde2d4;
+  --bg-subtle: #e9ede2;
+  --bg-hover: #dfe4d7;
   --bg-backdrop: rgba(28, 34, 24, 0.46);
 
-  /* Row-centric horizontal bands */
-  --row-bg-odd: #ffffff;
-  --row-bg-even: #eef1e8;
-  --row-bg-common: #e5eadc;
-  --row-border: #d7ddd0;
-  --row-hover: #e3e8da;
+  /* Minimal underline-only row dividers & selected column highlight */
+  --row-divider: #dfe4d8;
+  --row-divider-strong: #c7d0bc;
+  --col-highlight-bg: rgba(91, 112, 71, 0.13);
+  --col-highlight-head: #5b7047;
 
-  /* Empty square inside a row */
-  --square-empty: #e3e7dc;
-  --square-empty-even: #dfe4d7;
-  --square-empty-border: #cbd2c2;
+  /* Empty square: soft borderless khaki block */
+  --square-empty: #e7ebe0;
 
-  --border-light: #e0e5d9;
-  --border-default: #ced5c5;
+  --card-bg: #fafbf8;
+  --border-light: #e1e6da;
+  --border-default: #CFD6C6;
   --border-strong: #b4beaa;
 
-  --shadow-xs: 0 1px 2px rgba(34, 42, 28, 0.05);
+  --shadow-xs: 0 1px 2px rgba(34, 42, 28, 0.04);
   --shadow-md: 0 8px 24px rgba(30, 38, 24, 0.1);
   --shadow-lg: 0 18px 42px rgba(26, 34, 20, 0.18);
 
   --text-primary: #22291d;
   --text-secondary: #434d3b;
-  --text-muted: #6b7662;
-  --text-faint: #8e9885;
+  --text-muted: #6e7965;
+  --text-faint: #919b88;
 
   /* Balanced medium-saturation Khaki Accent */
   --primary: #5b7047;
@@ -55,9 +53,6 @@
   --danger-soft: rgba(194, 81, 72, 0.12);
   --danger-border: rgba(194, 81, 72, 0.32);
 
-  --kakao-bg: #f3da35;
-  --kakao-text: #1f2218;
-
   --code-bg: #1c2218;
   --code-text: #eef1ea;
 
@@ -73,36 +68,33 @@
   --bg-outer: #11140f;
   --bg-surface: #1b2018;
   --bg-header: #21271d;
-  --bg-subtle: #252c21;
-  --bg-hover: #2f382a;
+  --bg-subtle: #242b20;
+  --bg-hover: #2d3628;
   --bg-backdrop: rgba(6, 8, 5, 0.72);
 
-  /* Row-centric horizontal bands in dark mode */
-  --row-bg-odd: #232a1f;
-  --row-bg-even: #1e241b;
-  --row-bg-common: #2a3324;
-  --row-border: #323c2c;
-  --row-hover: #2d3627;
+  /* Minimal underline-only row dividers & selected column highlight */
+  --row-divider: #293124;
+  --row-divider-strong: #3c4735;
+  --col-highlight-bg: rgba(138, 163, 113, 0.17);
+  --col-highlight-head: #8aa371;
 
-  /* Empty square inside a row */
-  --square-empty: #2c3527;
-  --square-empty-even: #283023;
-  --square-empty-border: #394433;
+  /* Empty square: soft borderless dark-olive block */
+  --square-empty: #252d21;
 
+  --card-bg: #21271d;
   --border-light: #283023;
-  --border-default: #353f2f;
+  --border-default: #343e2e;
   --border-strong: #495741;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.62);
 
   --text-primary: #ecefe8;
   --text-secondary: #c5cdc0;
-  --text-muted: #909b88;
-  --text-faint: #687361;
+  --text-muted: #8e9986;
+  --text-faint: #677260;
 
-  /* Medium-muted Khaki Sage Accent for Dark Mode */
   --primary: #8aa371;
   --primary-hover: #78925f;
   --primary-soft: rgba(138, 163, 113, 0.18);
@@ -120,9 +112,6 @@
   --danger: #dc7068;
   --danger-soft: rgba(220, 112, 104, 0.16);
   --danger-border: rgba(220, 112, 104, 0.35);
-
-  --kakao-bg: #ecd332;
-  --kakao-text: #1c1f16;
 
   --code-bg: #121610;
   --code-text: #e4e9df;
@@ -165,7 +154,7 @@ button {
 }
 
 /* ============================================================================
-   Compact App Shell (세로형 컴팩트 앱 프레임)
+   Compact App Shell
    ============================================================================ */
 .app-outer {
   width: 100vw;
@@ -199,7 +188,7 @@ button {
 }
 
 /* ============================================================================
-   Top Bar & Top Tabs Navigation (Khaki Tinted Header)
+   Top Bar & Top Tabs
    ============================================================================ */
 .top-bar {
   height: 40px;
@@ -219,8 +208,6 @@ button {
   letter-spacing: -0.03em;
   color: var(--text-primary);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .top-bar__actions {
@@ -232,8 +219,8 @@ button {
 }
 
 .icon-chip-btn {
-  height: 27px;
-  min-width: 27px;
+  height: 26px;
+  min-width: 26px;
   padding: 0 7px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
@@ -246,12 +233,10 @@ button {
   font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .icon-chip-btn:hover {
   background: var(--bg-hover);
-  border-color: var(--border-strong);
 }
 
 .bot-dot {
@@ -270,7 +255,7 @@ button {
 }
 
 .top-tabs-bar {
-  height: 36px;
+  height: 35px;
   padding: 0 12px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -291,7 +276,6 @@ button {
   gap: 5px;
   position: relative;
   white-space: nowrap;
-  transition: color 0.14s ease;
 }
 
 .top-tab-btn:hover {
@@ -306,11 +290,10 @@ button {
 .top-tab-btn--active::after {
   content: '';
   position: absolute;
-  left: 14%;
-  right: 14%;
+  left: 16%;
+  right: 16%;
   bottom: -1px;
-  height: 2.5px;
-  border-radius: 2px 2px 0 0;
+  height: 2px;
   background: var(--primary);
 }
 
@@ -326,9 +309,9 @@ button {
 
 .profile-popover {
   position: absolute;
-  top: 32px;
+  top: 31px;
   right: 0;
-  width: 220px;
+  width: 210px;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
@@ -341,7 +324,7 @@ button {
 }
 
 /* ============================================================================
-   Tab 1: Row-Centric Schedule View (열보다 행이 한눈에 들어오는 가로 스트립 구조)
+   Tab 1: Underline-Only Row Schedule + Clickable Date Column Highlight
    ============================================================================ */
 .schedule-tab-view {
   flex: 1;
@@ -353,29 +336,28 @@ button {
 }
 
 .week-subbar {
-  height: 32px;
+  height: 30px;
   padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--row-divider);
   flex-shrink: 0;
 }
 
 .week-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
 }
 
 .week-arrow-btn {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   border-radius: var(--radius-xs);
-  border: 1px solid var(--border-default);
-  background: var(--bg-surface);
+  border: none;
+  background: transparent;
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
@@ -390,23 +372,23 @@ button {
 .week-label-text {
   font-size: 12px;
   font-weight: 700;
-  padding: 0 4px;
+  padding: 0 3px;
   font-variant-numeric: tabular-nums;
 }
 
 .today-reset-btn {
-  height: 20px;
+  height: 19px;
   padding: 0 7px;
   border-radius: var(--radius-pill);
   border: none;
   background: var(--primary);
   color: var(--primary-contrast);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 
 .avail-mini-text {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -417,98 +399,93 @@ button {
   color: var(--primary);
 }
 
-/* 행 중심 컨테이너: 상단 얇은 요일 헤더 + 각 사람별 가로 스트립 카드 */
+/* 외곽선 없이 깔끔한 밑줄로만 행을 나누는 컨테이너 */
 .row-matrix-container {
   flex: 1;
   min-height: 0;
   width: 100%;
-  padding: 6px 8px;
+  padding: 4px 12px 2px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
   overflow: hidden;
 }
 
-/* 요일 열 헤더: 세로줄 강조 없이 차분하고 작게 인식만 되도록 처리 */
+/* 클릭 가능한 상단 날짜 헤더 */
 .weekday-header-strip {
-  height: 20px;
+  height: 26px;
   flex-shrink: 0;
-  padding: 0 8px;
   display: grid;
-  grid-template-columns: 66px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
   column-gap: 4px;
   align-items: center;
+  border-bottom: 1px solid var(--row-divider-strong);
 }
 
-.weekday-col-label {
-  display: flex;
+.weekday-col-btn {
+  height: 21px;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  padding: 0 2px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.weekday-col-label--today {
+.weekday-col-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* 오늘 날짜는 텍스트 색상과 밑점 정도로만 은은하게 표시 */
+.weekday-col-btn--today {
   color: var(--primary);
-  font-weight: 800;
-  background: var(--primary-soft);
-  border-radius: 4px;
-  padding: 1px 0;
+  font-weight: 700;
 }
 
-/* 각 행을 명확한 하나의 가로 블록(스트립)으로 묶어 시선이 좌->우로 흐르게 설계 */
+/* 사용자가 날짜를 눌렀을 때 해당 열 헤더 강하게 포커스 */
+.weekday-col-btn--selected {
+  background: var(--col-highlight-head) !important;
+  color: var(--primary-contrast) !important;
+  font-weight: 700;
+}
+
 .rows-stack {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
 }
 
-.person-row-strip {
+/* 외곽선 박스 제거 -> 밑줄(border-bottom)만으로 행을 간결하게 구분 */
+.person-row-line {
   flex: 1;
   min-height: 0;
-  padding: 3px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--row-border);
   display: grid;
-  grid-template-columns: 66px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
   column-gap: 4px;
-  align-items: center;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  align-items: stretch;
+  border-bottom: 1px solid var(--row-divider);
 }
 
-.person-row-strip--odd {
-  background: var(--row-bg-odd);
+.person-row-line:last-child {
+  border-bottom: none;
 }
 
-.person-row-strip--even {
-  background: var(--row-bg-even);
-}
-
-.person-row-strip--common {
-  background: var(--row-bg-common);
-  border-color: var(--border-strong);
-  margin-bottom: 2px;
-}
-
-.person-row-strip--me {
-  border-left: 3.5px solid var(--primary);
-  padding-left: 5.5px;
-}
-
-.person-row-strip:hover {
-  background: var(--row-hover);
-  border-color: var(--border-strong);
+.person-row-line--common {
+  border-bottom: 1.5px solid var(--row-divider-strong);
 }
 
 .row-name-label {
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-primary);
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -518,12 +495,17 @@ button {
   gap: 4px;
 }
 
-.row-name-label--common {
+.row-name-label--me {
+  font-weight: 700;
   color: var(--primary);
-  font-weight: 800;
 }
 
-/* 행 내부의 가로 연결감을 높이는 네모칸 슬롯 (세로 컬럼 배경띠 제거) */
+.row-name-label--common {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* 각 요일 칸 슬롯: 날짜 클릭 시 세로로 자연스럽게 이어지는 열 강조 배경 */
 .row-square-cell {
   width: 100%;
   height: 100%;
@@ -531,32 +513,37 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0 1px;
+  transition: background-color 0.14s ease, opacity 0.14s ease;
 }
 
-/* 네모칸 본체: 행 안에서 가로로 촘촘하게 이어지는 부드러운 사각 블록 */
+.row-square-cell--col-selected {
+  background: var(--col-highlight-bg);
+}
+
+.row-square-cell--col-dimmed {
+  opacity: 0.48;
+}
+
+/* 네모칸 본체: 외곽선 없이 면(fill)으로만 깔끔하게 표현 */
 .color-square-box {
   width: 100%;
-  height: 78%;
-  max-height: 30px;
+  height: 68%;
+  max-height: 27px;
   border-radius: 5px;
-  border: 1px solid var(--square-empty-border);
+  border: none;
   background: var(--square-empty);
   padding: 0;
-  transition: transform 0.1s ease, filter 0.12s ease, border-color 0.12s ease;
+  transition: transform 0.1s ease, box-shadow 0.12s ease;
 }
 
-.person-row-strip--even .color-square-box:not(.color-square-box--filled) {
-  background: var(--square-empty-even);
-}
-
-.color-square-box--filled {
-  border-color: rgba(0, 0, 0, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+.row-square-cell--col-selected .color-square-box {
+  box-shadow: 0 0 0 1.5px var(--primary);
+  transform: scale(1.03);
 }
 
 .color-square-box:hover {
   transform: scale(1.06);
-  border-color: var(--primary);
 }
 
 .color-square-box:active {
@@ -565,7 +552,7 @@ button {
 
 /* Bottom Color Legend & Layer Filter Bar */
 .legend-filter-bar {
-  height: 38px;
+  height: 36px;
   flex-shrink: 0;
   padding: 0 10px;
   border-top: 1px solid var(--border-default);
@@ -583,8 +570,8 @@ button {
 }
 
 .legend-chip {
-  height: 24px;
-  padding: 0 9px;
+  height: 23px;
+  padding: 0 8px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
@@ -596,7 +583,6 @@ button {
   gap: 5px;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: opacity 0.12s ease, background-color 0.12s ease;
 }
 
 .legend-chip--all-active {
@@ -606,47 +592,170 @@ button {
 }
 
 .legend-chip--off {
-  opacity: 0.38;
+  opacity: 0.35;
 }
 
 .legend-square-swatch {
-  width: 9px;
-  height: 9px;
-  border-radius: 2.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 
 /* ============================================================================
-   Tab 2 & Tab 3 Scrollable Content Views (취합 / 설정)
+   Tab 2: Ultra-Compact Polls List (불필요한 장식 제거, 밑줄 중심 컴팩트 리스트)
    ============================================================================ */
 .tab-scroll-pane {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.polls-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--row-divider-strong);
+}
+
+.polls-filter-links {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 
-.section-card {
-  background: var(--row-bg-odd);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 12px;
+.polls-filter-link {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.polls-filter-link--active {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.compact-poll-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+}
+
+.compact-poll-row {
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--row-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.compact-poll-row:last-child {
+  border-bottom: none;
+}
+
+.compact-poll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.compact-poll-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact-poll-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-poll-count {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* 3-state inline mini selector for check polls */
+.mini-state-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--bg-subtle);
+  padding: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.mini-state-btn {
+  height: 25px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.mini-state-btn--active-none {
+  background: var(--card-bg);
+  color: var(--text-primary);
   box-shadow: var(--shadow-xs);
+}
+
+.mini-state-btn--active-done {
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.mini-state-btn--active-exempt {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+.compact-poll-subline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ============================================================================
+   Tab 3 & Shared Controls / Modals
+   ============================================================================ */
+.section-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .segmented-bar {
   display: flex;
   background: var(--bg-subtle);
-  padding: 3px;
+  padding: 2px;
   border-radius: var(--radius-sm);
-  gap: 3px;
-  border: 1px solid var(--border-light);
+  gap: 2px;
 }
 
 .segmented-btn {
@@ -662,118 +771,17 @@ button {
 }
 
 .segmented-btn--active {
-  background: var(--row-bg-odd);
+  background: var(--card-bg);
   color: var(--text-primary);
   box-shadow: var(--shadow-xs);
 }
 
-.poll-type-tag {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  white-space: nowrap;
-}
-
-.poll-type-tag--check {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.poll-type-tag--input {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.deadline-badge {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.deadline-badge--urgent {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.progress-track {
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-}
-
-.progress-fill--complete {
-  background: var(--success);
-}
-
-.my-action-box {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  padding: 8px 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.check-cycle-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 9px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-default);
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--row-bg-odd);
-  color: var(--text-secondary);
-}
-
-.check-cycle-btn--done {
-  background: var(--success-soft);
-  color: var(--success);
-  border-color: var(--success-border);
-}
-
-.check-cycle-btn--exempt {
-  background: var(--bg-hover);
-  color: var(--text-muted);
-}
-
-.account-info-box {
-  background: var(--warning-soft);
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius-xs);
-  padding: 5px 8px;
-  font-size: 11px;
-  color: var(--warning);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-/* ============================================================================
-   Shared Controls, Modals & Toast
-   ============================================================================ */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 6px 11px;
+  gap: 4px;
+  padding: 5px 10px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
@@ -783,12 +791,12 @@ button {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
 .btn-xs {
-  padding: 4px 8px;
+  padding: 3px 7px;
   font-size: 11px;
   border-radius: var(--radius-xs);
 }
@@ -808,7 +816,7 @@ button {
 }
 
 .btn-secondary {
-  background: var(--row-bg-odd);
+  background: var(--card-bg);
   color: var(--text-secondary);
   border-color: var(--border-default);
 }
@@ -819,17 +827,12 @@ button {
 
 .btn-ghost {
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .btn-ghost:hover:not(:disabled) {
   background: var(--bg-hover);
-}
-
-.btn-kakao {
-  background: var(--kakao-bg);
-  color: var(--kakao-text);
-  font-weight: 700;
+  color: var(--text-primary);
 }
 
 .btn-danger {
@@ -842,12 +845,12 @@ button {
 .select-field,
 .textarea-field {
   width: 100%;
-  padding: 6px 9px;
+  padding: 5px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
-  background: var(--row-bg-odd);
+  background: var(--card-bg);
   color: var(--text-primary);
-  font-size: 12.5px;
+  font-size: 12px;
   outline: none;
 }
 
@@ -884,7 +887,7 @@ button {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   width: 100%;
-  max-width: 400px;
+  max-width: 390px;
   max-height: 88dvh;
   display: flex;
   flex-direction: column;
@@ -892,7 +895,7 @@ button {
 }
 
 .modal-header {
-  padding: 11px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-light);
   background: var(--bg-header);
   display: flex;
@@ -903,7 +906,7 @@ button {
 
 .modal-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -911,15 +914,15 @@ button {
 }
 
 .modal-body {
-  padding: 13px 14px;
+  padding: 12px 14px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
 }
 
 .modal-footer {
-  padding: 9px 14px;
+  padding: 8px 14px;
   border-top: 1px solid var(--border-light);
   background: var(--bg-header);
   display: flex;
@@ -941,20 +944,20 @@ button {
 }
 
 .form-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .report-preview-pre {
   margin: 0;
-  padding: 11px;
+  padding: 10px;
   border-radius: var(--radius-sm);
   background: var(--code-bg);
   color: var(--code-text);
   font-family: var(--font-mono);
   font-size: 11.5px;
-  line-height: 1.55;
+  line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
   border: 1px solid var(--border-default);
@@ -962,8 +965,8 @@ button {
 
 .auth-gate-card {
   margin: auto 16px;
-  padding: 22px;
-  background: var(--row-bg-odd);
+  padding: 20px;
+  background: var(--card-bg);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
@@ -989,26 +992,26 @@ button {
 
 .toast-stack {
   position: fixed;
-  bottom: 48px;
+  bottom: 46px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 95;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: min(360px, calc(100vw - 24px));
+  gap: 5px;
+  width: min(340px, calc(100vw - 24px));
   pointer-events: none;
 }
 
 .toast-item {
   background: #232a1f;
   color: #f1f4ee;
-  padding: 8px 12px;
+  padding: 7px 11px;
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-md);
   font-size: 11.5px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   border: 1px solid #45523d;
 }

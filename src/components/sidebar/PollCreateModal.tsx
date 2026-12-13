@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardPlus, Sparkles, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import type {
   Member,
   PollFormat,
@@ -9,6 +9,7 @@ import type {
 
 interface PollCreateModalProps {
   initialTemplate?: PollTemplate | null;
+  templates: PollTemplate[];
   members: Member[];
   currentUserId: string;
   onCreatePoll: (poll: PollItem, newTemplateToSave?: PollTemplate) => void;
@@ -22,6 +23,7 @@ function toLocalDatetimeInputValue(date: Date): string {
 
 export const PollCreateModal: React.FC<PollCreateModalProps> = ({
   initialTemplate,
+  templates,
   members,
   currentUserId,
   onCreatePoll,
@@ -34,7 +36,6 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
 
   const [format, setFormat] = useState<PollFormat>(initialTemplate?.format ?? 'check');
   const [title, setTitle] = useState<string>(initialTemplate?.title ?? '');
-  const [description, setDescription] = useState<string>(initialTemplate?.description ?? '');
   const [deadlineLocal, setDeadlineLocal] = useState<string>(initialDeadline);
   const [requireSettlement, setRequireSettlement] = useState<boolean>(
     Boolean(initialTemplate?.requireSettlement)
@@ -42,14 +43,19 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
   const [accountInfo, setAccountInfo] = useState<string>(
     initialTemplate?.accountInfo ?? ''
   );
-  const inputPlaceholder =
-    initialTemplate?.inputPlaceholder ?? '예: 메뉴명 또는 희망 항목 입력';
-  const [autoRemind30Min, setAutoRemind30Min] = useState<boolean>(
-    initialTemplate?.autoRemind30Min ?? true
-  );
-  const [saveAsTemplate, setSaveAsTemplate] = useState<boolean>(false);
-  const [templateName, setTemplateName] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const applyTemplate = (tpl: PollTemplate) => {
+    setFormat(tpl.format);
+    setTitle(tpl.title);
+    setRequireSettlement(Boolean(tpl.requireSettlement));
+    setAccountInfo(tpl.accountInfo ?? '');
+    setDeadlineLocal(
+      toLocalDatetimeInputValue(
+        new Date(Date.now() + tpl.defaultHoursUntilDeadline * 3600 * 1000)
+      )
+    );
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +88,6 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
     const newPoll: PollItem = {
       id: `poll-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       title: title.trim(),
-      description: description.trim() || undefined,
       format,
       deadline: parsedDeadline.toISOString(),
       requireSettlement: format === 'input_settlement' ? requireSettlement : false,
@@ -90,38 +95,22 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
         format === 'input_settlement' && requireSettlement
           ? accountInfo.trim()
           : undefined,
-      inputPlaceholder:
-        format === 'input_settlement' ? inputPlaceholder.trim() : undefined,
-      autoRemind30Min,
+      inputPlaceholder: '내용 입력',
+      autoRemind30Min: true,
       isArchived: false,
       createdAt: new Date().toISOString(),
       createdBy: currentUserId,
       responses: initialResponses,
     };
 
-    let tplToSave: PollTemplate | undefined;
-    if (saveAsTemplate) {
-      tplToSave = {
-        id: `tpl-${Date.now()}`,
-        name: (templateName.trim() || title.trim()).slice(0, 24),
-        title: title.trim(),
-        description: description.trim() || undefined,
-        format,
-        requireSettlement: format === 'input_settlement' ? requireSettlement : false,
-        accountInfo: accountInfo.trim() || undefined,
-        inputPlaceholder: inputPlaceholder.trim() || undefined,
-        defaultHoursUntilDeadline: 4,
-        autoRemind30Min,
-      };
-    }
-
-    onCreatePoll(newPoll, tplToSave);
+    onCreatePoll(newPoll);
   };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
         className="modal-panel"
+        style={{ maxWidth: 360 }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -129,11 +118,11 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
       >
         <div className="modal-header">
           <h2 id="poll-create-title" className="modal-title">
-            <ClipboardPlus size={16} style={{ color: 'var(--primary)' }} />
-            <span>{initialTemplate ? `${initialTemplate.name} 열기` : '새 취합 만들기'}</span>
+            <Plus size={15} style={{ color: 'var(--primary)' }} />
+            <span>취합 추가</span>
           </h2>
           <button type="button" className="btn btn-ghost btn-icon" onClick={onClose}>
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
@@ -144,9 +133,9 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
                 style={{
                   background: 'var(--danger-soft)',
                   color: 'var(--danger)',
-                  padding: '7px 10px',
+                  padding: '6px 9px',
                   borderRadius: 'var(--radius-sm)',
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: 600,
                 }}
               >
@@ -154,22 +143,37 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
               </div>
             )}
 
-            <div className="form-grid-2">
+            {templates.length > 0 && (
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                {templates.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    className="btn btn-secondary btn-xs"
+                    onClick={() => applyTemplate(tpl)}
+                  >
+                    {tpl.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="segmented-bar">
               <button
                 type="button"
-                className={`btn ${format === 'check' ? 'btn-primary' : 'btn-secondary'}`}
+                className={`segmented-btn ${format === 'check' ? 'segmented-btn--active' : ''}`}
                 onClick={() => setFormat('check')}
               >
-                ✅ 원클릭 체크형
+                체크형
               </button>
               <button
                 type="button"
-                className={`btn ${
-                  format === 'input_settlement' ? 'btn-primary' : 'btn-secondary'
+                className={`segmented-btn ${
+                  format === 'input_settlement' ? 'segmented-btn--active' : ''
                 }`}
                 onClick={() => setFormat('input_settlement')}
               >
-                ✍️ 입력 + 정산형
+                입력 · 정산형
               </button>
             </div>
 
@@ -181,7 +185,7 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
                 id="poll-title-input"
                 type="text"
                 className="input-field"
-                placeholder="예: 금요일 점심 메뉴 취합"
+                placeholder="예: 점심 메뉴 취합, 공지 확인"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 autoFocus
@@ -189,22 +193,8 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
             </div>
 
             <div className="form-field">
-              <label className="form-label" htmlFor="poll-desc-input">
-                안내 메모 (선택)
-              </label>
-              <input
-                id="poll-desc-input"
-                type="text"
-                className="input-field"
-                placeholder="예: 11:30까지 입력해 주세요."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-
-            <div className="form-field">
               <label className="form-label" htmlFor="poll-deadline-input">
-                마감 기한
+                마감
               </label>
               <input
                 id="poll-deadline-input"
@@ -217,56 +207,25 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
 
             {format === 'input_settlement' && (
               <>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
                   <input
                     type="checkbox"
                     checked={requireSettlement}
                     onChange={(e) => setRequireSettlement(e.target.checked)}
                   />
-                  <span>정산 계좌 안내 및 입금 완료 체크 포함</span>
+                  <span>정산 계좌 포함</span>
                 </label>
 
                 {requireSettlement && (
                   <input
                     type="text"
                     className="input-field"
-                    placeholder="예: 카카오뱅크 3333-09-XXXX (1인 11,000원)"
+                    placeholder="은행 계좌번호 · 금액"
                     value={accountInfo}
                     onChange={(e) => setAccountInfo(e.target.value)}
                   />
                 )}
               </>
-            )}
-
-            <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
-              <input
-                type="checkbox"
-                checked={autoRemind30Min}
-                onChange={(e) => setAutoRemind30Min(e.target.checked)}
-              />
-              <span>마감 30분 전 미완료자 자동 알림봇 큐 등록</span>
-            </label>
-
-            <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
-              <input
-                type="checkbox"
-                checked={saveAsTemplate}
-                onChange={(e) => setSaveAsTemplate(e.target.checked)}
-              />
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Sparkles size={12} style={{ color: 'var(--primary)' }} />
-                템플릿으로도 저장
-              </span>
-            </label>
-
-            {saveAsTemplate && (
-              <input
-                type="text"
-                className="input-field"
-                placeholder="템플릿 이름"
-                value={templateName}
-                onChange={(e) => setTemplateName(e.target.value)}
-              />
             )}
           </div>
 
@@ -277,7 +236,7 @@ export const PollCreateModal: React.FC<PollCreateModalProps> = ({
                 취소
               </button>
               <button type="submit" className="btn btn-primary btn-xs">
-                시작하기
+                추가
               </button>
             </div>
           </div>

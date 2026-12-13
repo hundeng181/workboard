@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   COMMON_ROW_ID,
@@ -8,6 +8,7 @@ import {
 } from '../../types/board';
 import {
   buildSquareColorBackground,
+  computeDailyAvailability,
   isScheduleActiveOnDate,
   type DailyAvailabilitySummary,
   type WeekDayCol,
@@ -46,11 +47,37 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
   onGoToday,
   onSquareTap,
 }) => {
+  // 상단 날짜 헤더 클릭 시 해당 세로 열 강조 상태 (다시 누르면 해제)
+  const [selectedColKey, setSelectedColKey] = useState<string | null>(null);
+
+  // 주간이 바뀌면 열 선택 해제
+  useEffect(() => {
+    if (selectedColKey && !weekCols.some((c) => c.dateKey === selectedColKey)) {
+      setSelectedColKey(null);
+    }
+  }, [weekCols, selectedColKey]);
+
   const activeMembers = members
     .filter((m) => m.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
   const layerMap = new Map(layers.map((l) => [l.id, l]));
+
+  const selectedCol = selectedColKey
+    ? weekCols.find((c) => c.dateKey === selectedColKey) ?? null
+    : null;
+
+  const displayedAvailability = selectedCol
+    ? computeDailyAvailability(selectedCol.dateKey, activeMembers, schedules, layers)
+    : todayAvailability;
+
+  const availabilityPrefix = selectedCol
+    ? `${selectedCol.dayName}(${selectedCol.date.getDate()}) 가용`
+    : '오늘 가용';
+
+  const handleHeaderDateClick = (dateKey: string) => {
+    setSelectedColKey((prev) => (prev === dateKey ? null : dateKey));
+  };
 
   const renderColorSquare = (rowMemberId: string, rowName: string, col: WeekDayCol) => {
     const cellItems = schedules.filter(
@@ -76,11 +103,23 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
           .join(', ')}`
       : `${rowName} · ${col.dotMD}(${col.dayName})`;
 
+    const isColSelected = selectedColKey === col.dateKey;
+    const isColDimmed = selectedColKey !== null && !isColSelected;
+
     return (
-      <div key={`${rowMemberId}-${col.dateKey}`} className="row-square-cell">
+      <div
+        key={`${rowMemberId}-${col.dateKey}`}
+        className={`row-square-cell ${
+          isColSelected
+            ? 'row-square-cell--col-selected'
+            : isColDimmed
+              ? 'row-square-cell--col-dimmed'
+              : ''
+        }`}
+      >
         <button
           type="button"
-          className={`color-square-box ${isFilled ? 'color-square-box--filled' : ''}`}
+          className="color-square-box"
           style={bgStyle ? { background: bgStyle } : undefined}
           onClick={() => onSquareTap(rowMemberId, col.dateKey, cellItems)}
           title={tooltip}
@@ -91,8 +130,8 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
   };
 
   return (
-    <section className="schedule-tab-view" aria-label="주간 행 중심 컬러 일정 보드">
-      {/* 주간 이동 + 오늘 가용 인원 요약 바 */}
+    <section className="schedule-tab-view" aria-label="주간 컬러 일정 보드">
+      {/* 주간 이동 + 가용 인원 요약 (날짜 열 선택 시 해당 날짜 가용 인원 즉시 표시) */}
       <div className="week-subbar">
         <div className="week-nav">
           <button
@@ -127,49 +166,54 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
         </div>
 
         <span className="avail-mini-text">
-          오늘 가용 <strong>{todayAvailability.availableCount}</strong>/
-          {todayAvailability.totalActive}
+          {availabilityPrefix}{' '}
+          <strong>{displayedAvailability.availableCount}</strong>/
+          {displayedAvailability.totalActive}
         </span>
       </div>
 
-      {/* 열(요일)은 상단에 작고 차분하게 두고, 각 사람별 행(Row)을 독립 가로 스트립으로 강조 */}
+      {/* 외곽선 없이 밑줄로만 구분된 행 + 날짜 클릭 시 열 강조 */}
       <div className="row-matrix-container">
         <div className="weekday-header-strip">
           <div />
-          {weekCols.map((col) => (
-            <div
-              key={col.dateKey}
-              className={`weekday-col-label ${
-                col.isToday ? 'weekday-col-label--today' : ''
-              }`}
-            >
-              <span>{col.dayName}</span>
-              <span>{col.date.getDate()}</span>
-            </div>
-          ))}
+          {weekCols.map((col) => {
+            const isSelected = selectedColKey === col.dateKey;
+            return (
+              <button
+                key={col.dateKey}
+                id={`btn-col-${col.dateKey}`}
+                type="button"
+                onClick={() => handleHeaderDateClick(col.dateKey)}
+                className={`weekday-col-btn ${
+                  col.isToday ? 'weekday-col-btn--today' : ''
+                } ${isSelected ? 'weekday-col-btn--selected' : ''}`}
+                aria-pressed={isSelected}
+                title={`${col.dotMD}(${col.dayName}) 열 강조 토글`}
+              >
+                <span>{col.dayName}</span>
+                <span>{col.date.getDate()}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="rows-stack">
-          {/* 상단 공통 가로 행 */}
           {showCommonRow && (
-            <div className="person-row-strip person-row-strip--common">
+            <div className="person-row-line person-row-line--common">
               <div className="row-name-label row-name-label--common">공통</div>
               {weekCols.map((col) => renderColorSquare(COMMON_ROW_ID, '공통', col))}
             </div>
           )}
 
-          {/* 멤버별 가로 스트립 행 (홀짝 톤 교차 + 본인 행 좌측 카키 포인트) */}
-          {activeMembers.map((member, idx) => {
-            const parityClass =
-              idx % 2 === 0 ? 'person-row-strip--odd' : 'person-row-strip--even';
-            const meClass = member.id === currentUserId ? 'person-row-strip--me' : '';
-
+          {activeMembers.map((member) => {
+            const isMe = member.id === currentUserId;
             return (
-              <div
-                key={member.id}
-                className={`person-row-strip ${parityClass} ${meClass}`}
-              >
-                <div className="row-name-label">{member.name}</div>
+              <div key={member.id} className="person-row-line">
+                <div
+                  className={`row-name-label ${isMe ? 'row-name-label--me' : ''}`}
+                >
+                  {member.name}
+                </div>
                 {weekCols.map((col) => renderColorSquare(member.id, member.name, col))}
               </div>
             );

@@ -596,6 +596,7 @@ export function App() {
       {pollCreateState.open && (
         <PollCreateModal
           initialTemplate={pollCreateState.template}
+          templates={db.templates}
           members={db.members}
           currentUserId={currentUser.id}
           onCreatePoll={handleCreatePoll}
