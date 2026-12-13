@@ -37,14 +37,14 @@ interface AdminSettingsViewProps {
 }
 
 const COLOR_PRESETS = [
-  '#10b981',
-  '#3b82f6',
-  '#f59e0b',
-  '#ef4444',
-  '#06b6d4',
-  '#ec4899',
-  '#84cc16',
-  '#64748b',
+  '#5b7047',
+  '#3f9b6e',
+  '#487aa1',
+  '#cc862c',
+  '#c6554b',
+  '#4d8b8a',
+  '#b86b82',
+  '#6e7865',
 ];
 
 export const AdminSettingsModal: React.FC<AdminSettingsViewProps> = ({

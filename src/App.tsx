@@ -444,6 +444,7 @@ export function App() {
               isCurrentWeek={isCurrentWeek}
               todayAvailability={todayAvailability}
               members={db.members}
+              currentUserId={currentUser.id}
               layers={db.layers}
               visibleLayerIds={visibleLayerIds}
               schedules={db.schedules}

@@ -111,7 +111,7 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
     {
       id: 'layer-off',
       name: '휴가',
-      colorHex: '#10b981',
+      colorHex: '#3f9b6e',
       description: '연차, 반차, 휴무',
       countsAsAbsence: true,
       sortOrder: 1,
@@ -119,7 +119,7 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
     {
       id: 'layer-shift',
       name: '근무',
-      colorHex: '#3b82f6',
+      colorHex: '#487aa1',
       description: '교대근무, 재택, 당번',
       countsAsAbsence: false,
       sortOrder: 2,
@@ -127,7 +127,7 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
     {
       id: 'layer-out',
       name: '외근',
-      colorHex: '#f59e0b',
+      colorHex: '#cc862c',
       description: '외부 미팅, 출장, 교육',
       countsAsAbsence: true,
       sortOrder: 3,
@@ -135,7 +135,7 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
     {
       id: 'layer-event',
       name: '중요',
-      colorHex: '#ef4444',
+      colorHex: '#c6554b',
       description: '전체 회의, 마감, 팀 일정',
       countsAsAbsence: false,
       isCommonDefault: true,

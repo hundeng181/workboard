@@ -31,6 +31,13 @@ export function saveThemeMode(mode: ThemeMode): void {
   }
 }
 
+const LEGACY_COLOR_MAP: Record<string, string> = {
+  '#10b981': '#3f9b6e',
+  '#3b82f6': '#487aa1',
+  '#f59e0b': '#cc862c',
+  '#ef4444': '#c6554b',
+};
+
 export function loadBoardDatabase(): BoardDatabaseSnapshot {
   try {
     const raw = localStorage.getItem(DB_STORAGE_KEY);
@@ -45,7 +52,14 @@ export function loadBoardDatabase(): BoardDatabaseSnapshot {
       saveBoardDatabase(seed);
       return seed;
     }
-    return parsed;
+    const migrated: BoardDatabaseSnapshot = {
+      ...parsed,
+      layers: parsed.layers.map((l) => ({
+        ...l,
+        colorHex: LEGACY_COLOR_MAP[l.colorHex.toLowerCase()] ?? l.colorHex,
+      })),
+    };
+    return migrated;
   } catch {
     return createInitialSeedSnapshot();
   }

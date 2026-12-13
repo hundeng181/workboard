@@ -3,51 +3,63 @@
   --font-sans: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --bg-outer: #e9edf3;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f3f5f8;
-  --bg-hover: #e7ebf1;
-  --bg-backdrop: rgba(15, 23, 42, 0.45);
+  /* Medium-muted Khaki / Olive-Sage Light Palette */
+  --bg-outer: #dfe3d8;
+  --bg-surface: #f5f6f1;
+  --bg-header: #ecefe6;
+  --bg-subtle: #e8ECE1;
+  --bg-hover: #dde2d4;
+  --bg-backdrop: rgba(28, 34, 24, 0.46);
 
-  --square-empty: #eef1f6;
-  --square-empty-border: #dfe4ed;
-  --square-today-bg: rgba(37, 99, 235, 0.06);
+  /* Row-centric horizontal bands */
+  --row-bg-odd: #ffffff;
+  --row-bg-even: #eef1e8;
+  --row-bg-common: #e5eadc;
+  --row-border: #d7ddd0;
+  --row-hover: #e3e8da;
 
-  --border-light: #ebEEF4;
-  --border-default: #d8dde6;
-  --border-strong: #bbc3d0;
+  /* Empty square inside a row */
+  --square-empty: #e3e7dc;
+  --square-empty-even: #dfe4d7;
+  --square-empty-border: #cbd2c2;
 
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
-  --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.16);
+  --border-light: #e0e5d9;
+  --border-default: #ced5c5;
+  --border-strong: #b4beaa;
 
-  --text-primary: #111827;
-  --text-secondary: #374151;
-  --text-muted: #6b7280;
-  --text-faint: #9ca3af;
+  --shadow-xs: 0 1px 2px rgba(34, 42, 28, 0.05);
+  --shadow-md: 0 8px 24px rgba(30, 38, 24, 0.1);
+  --shadow-lg: 0 18px 42px rgba(26, 34, 20, 0.18);
 
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff6ff;
-  --primary-border: #bfdbfe;
+  --text-primary: #22291d;
+  --text-secondary: #434d3b;
+  --text-muted: #6b7662;
+  --text-faint: #8e9885;
 
-  --success: #10b981;
-  --success-soft: rgba(16, 185, 129, 0.12);
-  --success-border: rgba(16, 185, 129, 0.32);
+  /* Balanced medium-saturation Khaki Accent */
+  --primary: #5b7047;
+  --primary-hover: #4c5f3b;
+  --primary-soft: #e2e9da;
+  --primary-border: #bfd0ae;
+  --primary-contrast: #ffffff;
 
-  --warning: #d97706;
-  --warning-soft: rgba(245, 158, 11, 0.13);
-  --warning-border: rgba(245, 158, 11, 0.32);
+  --success: #3b8a62;
+  --success-soft: rgba(59, 138, 98, 0.13);
+  --success-border: rgba(59, 138, 98, 0.32);
 
-  --danger: #ef4444;
-  --danger-soft: rgba(239, 68, 68, 0.12);
-  --danger-border: rgba(239, 68, 68, 0.32);
+  --warning: #c27d29;
+  --warning-soft: rgba(194, 125, 41, 0.13);
+  --warning-border: rgba(194, 125, 41, 0.32);
 
-  --kakao-bg: #fee500;
-  --kakao-text: #191919;
+  --danger: #c25148;
+  --danger-soft: rgba(194, 81, 72, 0.12);
+  --danger-border: rgba(194, 81, 72, 0.32);
 
-  --code-bg: #0f172a;
-  --code-text: #f8fafc;
+  --kakao-bg: #f3da35;
+  --kakao-text: #1f2218;
+
+  --code-bg: #1c2218;
+  --code-text: #eef1ea;
 
   --radius-xs: 5px;
   --radius-sm: 7px;
@@ -57,51 +69,63 @@
 }
 
 [data-theme='dark'] {
-  --bg-outer: #090c10;
-  --bg-surface: #11161e;
-  --bg-subtle: #18202b;
-  --bg-hover: #222c3b;
-  --bg-backdrop: rgba(0, 0, 0, 0.68);
+  /* Medium-muted Khaki / Olive-Slate Dark Palette */
+  --bg-outer: #11140f;
+  --bg-surface: #1b2018;
+  --bg-header: #21271d;
+  --bg-subtle: #252c21;
+  --bg-hover: #2f382a;
+  --bg-backdrop: rgba(6, 8, 5, 0.72);
 
-  --square-empty: #1a222e;
-  --square-empty-border: #263142;
-  --square-today-bg: rgba(59, 130, 246, 0.1);
+  /* Row-centric horizontal bands in dark mode */
+  --row-bg-odd: #232a1f;
+  --row-bg-even: #1e241b;
+  --row-bg-common: #2a3324;
+  --row-border: #323c2c;
+  --row-hover: #2d3627;
 
-  --border-light: #1c2532;
-  --border-default: #283344;
-  --border-strong: #39485f;
+  /* Empty square inside a row */
+  --square-empty: #2c3527;
+  --square-empty-even: #283023;
+  --square-empty-border: #394433;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --border-light: #283023;
+  --border-default: #353f2f;
+  --border-strong: #495741;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.62);
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-faint: #64748b;
+  --text-primary: #ecefe8;
+  --text-secondary: #c5cdc0;
+  --text-muted: #909b88;
+  --text-faint: #687361;
 
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --primary-soft: rgba(59, 130, 246, 0.16);
-  --primary-border: rgba(59, 130, 246, 0.36);
+  /* Medium-muted Khaki Sage Accent for Dark Mode */
+  --primary: #8aa371;
+  --primary-hover: #78925f;
+  --primary-soft: rgba(138, 163, 113, 0.18);
+  --primary-border: rgba(138, 163, 113, 0.38);
+  --primary-contrast: #141911;
 
-  --success: #34d399;
-  --success-soft: rgba(16, 185, 129, 0.16);
-  --success-border: rgba(16, 185, 129, 0.35);
+  --success: #56ad80;
+  --success-soft: rgba(86, 173, 128, 0.16);
+  --success-border: rgba(86, 173, 128, 0.35);
 
-  --warning: #fbbf24;
-  --warning-soft: rgba(245, 158, 11, 0.16);
-  --warning-border: rgba(245, 158, 11, 0.35);
+  --warning: #dca048;
+  --warning-soft: rgba(220, 160, 72, 0.16);
+  --warning-border: rgba(220, 160, 72, 0.35);
 
-  --danger: #f87171;
-  --danger-soft: rgba(239, 68, 68, 0.16);
-  --danger-border: rgba(239, 68, 68, 0.35);
+  --danger: #dc7068;
+  --danger-soft: rgba(220, 112, 104, 0.16);
+  --danger-border: rgba(220, 112, 104, 0.35);
 
-  --kakao-bg: #fee500;
-  --kakao-text: #191919;
+  --kakao-bg: #ecd332;
+  --kakao-text: #1c1f16;
 
-  --code-bg: #090d13;
-  --code-text: #e2e8f0;
+  --code-bg: #121610;
+  --code-text: #e4e9df;
 }
 
 *,
@@ -141,7 +165,7 @@ button {
 }
 
 /* ============================================================================
-   Compact App Shell (세로형 컴팩트 앱 프레임: 모바일은 100vw, 데스크톱은 중앙 440px)
+   Compact App Shell (세로형 컴팩트 앱 프레임)
    ============================================================================ */
 .app-outer {
   width: 100vw;
@@ -161,8 +185,8 @@ button {
   flex-direction: column;
   background: var(--bg-surface);
   box-shadow: var(--shadow-md);
-  border-left: 1px solid var(--border-light);
-  border-right: 1px solid var(--border-light);
+  border-left: 1px solid var(--border-default);
+  border-right: 1px solid var(--border-default);
 }
 
 @media (max-width: 480px) {
@@ -175,7 +199,7 @@ button {
 }
 
 /* ============================================================================
-   Top Bar & Top Tabs Navigation ("위에 탭을 표시하고")
+   Top Bar & Top Tabs Navigation (Khaki Tinted Header)
    ============================================================================ */
 .top-bar {
   height: 40px;
@@ -185,7 +209,7 @@ button {
   justify-content: space-between;
   gap: 8px;
   flex-shrink: 0;
-  background: var(--bg-surface);
+  background: var(--bg-header);
 }
 
 .top-bar__title {
@@ -213,7 +237,7 @@ button {
   padding: 0 7px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
@@ -238,11 +262,11 @@ button {
 }
 
 .bot-dot--online {
-  background: #10b981;
+  background: var(--success);
 }
 
 .bot-dot--offline {
-  background: #ef4444;
+  background: var(--danger);
 }
 
 .top-tabs-bar {
@@ -251,7 +275,7 @@ button {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border-bottom: 1px solid var(--border-default);
-  background: var(--bg-surface);
+  background: var(--bg-header);
   flex-shrink: 0;
 }
 
@@ -300,7 +324,6 @@ button {
   color: var(--primary);
 }
 
-/* Profile Popover */
 .profile-popover {
   position: absolute;
   top: 32px;
@@ -318,7 +341,7 @@ button {
 }
 
 /* ============================================================================
-   Tab 1: Main Schedule View (이름 + 텍스트 없는 컬러 네모칸만!)
+   Tab 1: Row-Centric Schedule View (열보다 행이 한눈에 들어오는 가로 스트립 구조)
    ============================================================================ */
 .schedule-tab-view {
   flex: 1;
@@ -326,6 +349,7 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--bg-surface);
 }
 
 .week-subbar {
@@ -376,7 +400,7 @@ button {
   border-radius: var(--radius-pill);
   border: none;
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
   font-size: 10.5px;
   font-weight: 700;
 }
@@ -390,118 +414,162 @@ button {
 }
 
 .avail-mini-text strong {
-  color: var(--text-primary);
+  color: var(--primary);
 }
 
-/* Pure Color-Square Matrix Grid */
-.square-matrix-grid {
+/* 행 중심 컨테이너: 상단 얇은 요일 헤더 + 각 사람별 가로 스트립 카드 */
+.row-matrix-container {
   flex: 1;
   min-height: 0;
   width: 100%;
-  padding: 6px 10px;
-  display: grid;
-  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
-  /* grid-template-rows: 24px repeat(N, minmax(0, 1fr)) applied inline */
-  column-gap: 5px;
-  row-gap: 5px;
-  align-items: center;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   overflow: hidden;
 }
 
-.matrix-col-head {
-  height: 24px;
+/* 요일 열 헤더: 세로줄 강조 없이 차분하고 작게 인식만 되도록 처리 */
+.weekday-header-strip {
+  height: 20px;
+  flex-shrink: 0;
+  padding: 0 8px;
+  display: grid;
+  grid-template-columns: 66px repeat(7, minmax(0, 1fr));
+  column-gap: 4px;
+  align-items: center;
+}
+
+.weekday-col-label {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--text-muted);
-  border-radius: var(--radius-xs);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.matrix-col-head--today {
-  background: var(--primary-soft);
+.weekday-col-label--today {
   color: var(--primary);
-  font-weight: 700;
+  font-weight: 800;
+  background: var(--primary-soft);
+  border-radius: 4px;
+  padding: 1px 0;
 }
 
-.matrix-col-head--sat {
-  color: #3b82f6;
-}
-
-.matrix-col-head--sun {
-  color: #ef4444;
-}
-
-.matrix-name-cell {
-  height: 100%;
+/* 각 행을 명확한 하나의 가로 블록(스트립)으로 묶어 시선이 좌->우로 흐르게 설계 */
+.rows-stack {
+  flex: 1;
+  min-height: 0;
   display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.person-row-strip {
+  flex: 1;
+  min-height: 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--row-border);
+  display: grid;
+  grid-template-columns: 66px repeat(7, minmax(0, 1fr));
+  column-gap: 4px;
   align-items: center;
-  justify-content: flex-start;
-  padding-left: 2px;
-  font-size: 12px;
-  font-weight: 600;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.person-row-strip--odd {
+  background: var(--row-bg-odd);
+}
+
+.person-row-strip--even {
+  background: var(--row-bg-even);
+}
+
+.person-row-strip--common {
+  background: var(--row-bg-common);
+  border-color: var(--border-strong);
+  margin-bottom: 2px;
+}
+
+.person-row-strip--me {
+  border-left: 3.5px solid var(--primary);
+  padding-left: 5.5px;
+}
+
+.person-row-strip:hover {
+  background: var(--row-hover);
+  border-color: var(--border-strong);
+}
+
+.row-name-label {
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--text-primary);
+  letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.matrix-name-cell--common {
-  color: var(--text-muted);
-  font-weight: 700;
+.row-name-label--common {
+  color: var(--primary);
+  font-weight: 800;
 }
 
-.square-cell-slot {
+/* 행 내부의 가로 연결감을 높이는 네모칸 슬롯 (세로 컬럼 배경띠 제거) */
+.row-square-cell {
   width: 100%;
   height: 100%;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
 }
 
-.square-cell-slot--today {
-  background: var(--square-today-bg);
-}
-
-/* 네모칸 본체: 텍스트 전혀 없이 오직 색상으로만 표시 */
+/* 네모칸 본체: 행 안에서 가로로 촘촘하게 이어지는 부드러운 사각 블록 */
 .color-square-box {
   width: 100%;
-  height: 100%;
-  max-width: 36px;
-  max-height: 36px;
-  border-radius: 7px;
+  height: 78%;
+  max-height: 30px;
+  border-radius: 5px;
   border: 1px solid var(--square-empty-border);
   background: var(--square-empty);
   padding: 0;
   transition: transform 0.1s ease, filter 0.12s ease, border-color 0.12s ease;
 }
 
+.person-row-strip--even .color-square-box:not(.color-square-box--filled) {
+  background: var(--square-empty-even);
+}
+
 .color-square-box--filled {
-  border-color: rgba(0, 0, 0, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .color-square-box:hover {
-  transform: scale(1.05);
-  border-color: var(--text-muted);
+  transform: scale(1.06);
+  border-color: var(--primary);
 }
 
 .color-square-box:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
 
-/* Bottom Color Legend & Layer Filter Bar (36px fixed bottom tier) */
+/* Bottom Color Legend & Layer Filter Bar */
 .legend-filter-bar {
   height: 38px;
   flex-shrink: 0;
   padding: 0 10px;
   border-top: 1px solid var(--border-default);
-  background: var(--bg-surface);
+  background: var(--bg-header);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -516,10 +584,10 @@ button {
 
 .legend-chip {
   height: 24px;
-  padding: 0 8px;
+  padding: 0 9px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
@@ -532,9 +600,9 @@ button {
 }
 
 .legend-chip--all-active {
-  background: var(--text-primary);
-  color: var(--bg-surface);
-  border-color: var(--text-primary);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
 }
 
 .legend-chip--off {
@@ -562,7 +630,7 @@ button {
 }
 
 .section-card {
-  background: var(--bg-surface);
+  background: var(--row-bg-odd);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   padding: 12px;
@@ -578,6 +646,7 @@ button {
   padding: 3px;
   border-radius: var(--radius-sm);
   gap: 3px;
+  border: 1px solid var(--border-light);
 }
 
 .segmented-btn {
@@ -593,12 +662,11 @@ button {
 }
 
 .segmented-btn--active {
-  background: var(--bg-surface);
+  background: var(--row-bg-odd);
   color: var(--text-primary);
   box-shadow: var(--shadow-xs);
 }
 
-/* Poll items */
 .poll-type-tag {
   font-size: 10px;
   font-weight: 700;
@@ -669,7 +737,7 @@ button {
   border: 1px solid var(--border-default);
   font-size: 12px;
   font-weight: 600;
-  background: var(--bg-surface);
+  background: var(--row-bg-odd);
   color: var(--text-secondary);
 }
 
@@ -732,7 +800,7 @@ button {
 
 .btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-contrast);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -740,13 +808,13 @@ button {
 }
 
 .btn-secondary {
-  background: var(--bg-surface);
+  background: var(--row-bg-odd);
   color: var(--text-secondary);
   border-color: var(--border-default);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
 }
 
 .btn-ghost {
@@ -777,7 +845,7 @@ button {
   padding: 6px 9px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
-  background: var(--bg-surface);
+  background: var(--row-bg-odd);
   color: var(--text-primary);
   font-size: 12.5px;
   outline: none;
@@ -826,6 +894,7 @@ button {
 .modal-header {
   padding: 11px 14px;
   border-bottom: 1px solid var(--border-light);
+  background: var(--bg-header);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -852,7 +921,7 @@ button {
 .modal-footer {
   padding: 9px 14px;
   border-top: 1px solid var(--border-light);
-  background: var(--bg-subtle);
+  background: var(--bg-header);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -891,11 +960,10 @@ button {
   border: 1px solid var(--border-default);
 }
 
-/* Auth Gate */
 .auth-gate-card {
   margin: auto 16px;
   padding: 22px;
-  background: var(--bg-surface);
+  background: var(--row-bg-odd);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
@@ -933,8 +1001,8 @@ button {
 }
 
 .toast-item {
-  background: #111827;
-  color: #f9fafb;
+  background: #232a1f;
+  color: #f1f4ee;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-md);
@@ -942,5 +1010,5 @@ button {
   display: flex;
   align-items: center;
   gap: 7px;
-  border: 1px solid #374151;
+  border: 1px solid #45523d;
 }
