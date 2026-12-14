@@ -45,11 +45,12 @@ export interface ScheduleItem {
 }
 
 export type PollFormat = 'check' | 'input_settlement';
+export type PollCategory = 'notice' | 'dutch' | 'attend' | 'collect';
 export type CheckState = 'unchecked' | 'done' | 'exempt';
 
 export interface PollResponse {
   memberId: string;
-  status: CheckState;   // 미확인(unchecked) | 완료(done) | 해당없음(exempt)
+  status: CheckState;   // 미참여(unchecked) | 참여완료(done) | 제외(exempt)
   textValue?: string;
   isPaid?: boolean;
   updatedAt: string;
@@ -57,6 +58,7 @@ export interface PollResponse {
 
 export interface PollItem {
   id: string;
+  category?: PollCategory;
   title: string;
   description?: string;
   format: PollFormat;
@@ -74,6 +76,7 @@ export interface PollItem {
 
 export interface PollTemplate {
   id: string;
+  category?: PollCategory;
   name: string;
   title: string;
   description?: string;

@@ -222,11 +222,16 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     const isColDimmed = selectedColKey !== null && !isColSelected;
     const isPicking =
       fanout?.memberId === rowMemberId && fanout?.dateKey === col.dateKey;
+    const dayToneClass = col.isSat
+      ? 'row-square-cell--sat'
+      : col.isSun
+        ? 'row-square-cell--sun'
+        : 'row-square-cell--weekday';
 
     return (
       <div
         key={`${rowMemberId}-${col.dateKey}`}
-        className={`row-square-cell ${
+        className={`row-square-cell ${dayToneClass} ${
           isColSelected
             ? 'row-square-cell--col-selected'
             : isColDimmed
@@ -238,7 +243,7 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
           id={`cell-${rowMemberId}-${col.dateKey}`}
           type="button"
           data-square-cell="true"
-          className={`color-square-box ${
+          className={`color-square-box ${isFilled ? 'color-square-box--filled' : ''} ${
             editable ? 'color-square-box--editable' : 'color-square-box--readonly'
           } ${isPicking ? 'color-square-box--picking' : ''} ${
             hasDraft ? 'color-square-box--draft' : ''
@@ -311,12 +316,17 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
         </span>
       </div>
 
-      {/* 초밀착(~1mm 간격) 밑줄 행 그리드 + 하단 [반영] 바 */}
+      {/* 초밀착(~1mm 간격) 1.5배 수직 네모칸 그리드 + 하단 [반영] 바 */}
       <div className="row-matrix-container">
         <div className="weekday-header-strip">
           <div />
           {weekCols.map((col) => {
             const isSelected = selectedColKey === col.dateKey;
+            const headToneClass = col.isSat
+              ? 'weekday-col-btn--sat'
+              : col.isSun
+                ? 'weekday-col-btn--sun'
+                : 'weekday-col-btn--weekday';
             return (
               <button
                 key={col.dateKey}
@@ -325,7 +335,7 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
                 onClick={() =>
                   setSelectedColKey((prev) => (prev === col.dateKey ? null : col.dateKey))
                 }
-                className={`weekday-col-btn ${
+                className={`weekday-col-btn ${headToneClass} ${
                   col.isToday ? 'weekday-col-btn--today' : ''
                 } ${isSelected ? 'weekday-col-btn--selected' : ''}`}
                 aria-pressed={isSelected}

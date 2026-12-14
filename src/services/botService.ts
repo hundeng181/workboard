@@ -11,6 +11,8 @@ export interface PollCompletionMetrics {
   exemptMembers: Member[];
   incompleteMembers: Member[];
   unpaidDoneMembers: Member[];
+  participatedCount: number;
+  targetCount: number;
   doneOrExemptCount: number;
   completionPercent: number;
 }
@@ -37,28 +39,22 @@ export function evaluatePollCompletion(
       continue;
     }
 
-    if (poll.format === 'check') {
-      if (status === 'done') {
-        completedMembers.push(m);
-      } else {
-        incompleteMembers.push(m);
+    if (status === 'done') {
+      completedMembers.push(m);
+      if (poll.requireSettlement && resp?.isPaid === false) {
+        unpaidDoneMembers.push(m);
       }
     } else {
-      const hasText = Boolean(resp?.textValue && resp.textValue.trim().length > 0);
-      if (status === 'done' && hasText) {
-        if (poll.requireSettlement && !resp?.isPaid) {
-          unpaidDoneMembers.push(m);
-        }
-        completedMembers.push(m);
-      } else {
-        incompleteMembers.push(m);
-      }
+      incompleteMembers.push(m);
     }
   }
 
   const total = activeMembers.length;
+  const targetCount = Math.max(0, total - exemptMembers.length);
+  const participatedCount = completedMembers.length;
   const doneOrExemptCount = completedMembers.length + exemptMembers.length;
-  const completionPercent = total === 0 ? 100 : Math.round((doneOrExemptCount / total) * 100);
+  const completionPercent =
+    targetCount === 0 ? 100 : Math.round((participatedCount / targetCount) * 100);
 
   return {
     eligibleMembers: activeMembers,
@@ -66,6 +62,8 @@ export function evaluatePollCompletion(
     exemptMembers,
     incompleteMembers,
     unpaidDoneMembers,
+    participatedCount,
+    targetCount,
     doneOrExemptCount,
     completionPercent,
   };

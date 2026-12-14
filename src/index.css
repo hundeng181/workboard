@@ -3,55 +3,76 @@
   --font-sans: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Medium-muted Khaki / Olive-Sage Light Palette */
+  /* Medium-muted Khaki App Chrome + Near-White Very Pale Khaki Calendar Canvas */
   --bg-outer: #dfe3d8;
-  --bg-surface: #f5f6f1;
+  --bg-surface: #f7f9f4;
+  --bg-calendar-grid: #f7f9f3;
   --bg-header: #ecefe6;
-  --bg-subtle: #e9ede2;
+  --bg-subtle: #eaeee3;
   --bg-hover: #dfe4d7;
   --bg-backdrop: rgba(28, 34, 24, 0.46);
 
-  /* Minimal underline-only row dividers & selected column highlight */
-  --row-divider: #dfe4d8;
-  --row-divider-strong: #c7d0bc;
-  --col-highlight-bg: rgba(91, 112, 71, 0.13);
+  /* Row dividers & column highlight */
+  --row-divider: #e2e7db;
+  --row-divider-strong: #c9d2be;
+  --col-highlight-bg: rgba(91, 112, 71, 0.15);
   --col-highlight-head: #5b7047;
 
-  /* Empty square: soft borderless khaki block */
-  --square-empty: #e7ebe0;
+  /* Weekday (White), Saturday (Blue), Sunday (Red) column & empty cell colors */
+  --col-weekday-bg: rgba(255, 255, 255, 0.78);
+  --col-weekday-head-bg: #ffffff;
+  --col-weekday-head-border: #dde3d5;
+  --col-weekday-head-text: #2a3223;
+  --square-weekday-empty: #ffffff;
+  --square-weekday-border: #e1e6d9;
 
-  --card-bg: #fafbf8;
+  --col-sat-bg: rgba(37, 99, 235, 0.065);
+  --col-sat-head-bg: #e7f0ff;
+  --col-sat-head-border: #c3daff;
+  --col-sat-head-text: #1d4ed8;
+  --square-sat-empty: #ebf3ff;
+  --square-sat-border: #cfe0ff;
+
+  --col-sun-bg: rgba(220, 38, 38, 0.065);
+  --col-sun-head-bg: #ffeaea;
+  --col-sun-head-border: #f9c8c8;
+  --col-sun-head-text: #dc2626;
+  --square-sun-empty: #ffefef;
+  --square-sun-border: #fad2d2;
+
+  --square-empty: #ffffff;
+
+  --card-bg: #ffffff;
   --border-light: #e1e6da;
-  --border-default: #CFD6C6;
-  --border-strong: #b4beaa;
+  --border-default: #cfd6c6;
+  --border-strong: #b1bca6;
 
-  --shadow-xs: 0 1px 2px rgba(34, 42, 28, 0.04);
-  --shadow-md: 0 8px 24px rgba(30, 38, 24, 0.1);
-  --shadow-lg: 0 18px 42px rgba(26, 34, 20, 0.18);
+  --shadow-xs: 0 1px 3px rgba(34, 42, 28, 0.06);
+  --shadow-md: 0 8px 24px rgba(30, 38, 24, 0.11);
+  --shadow-lg: 0 18px 42px rgba(26, 34, 20, 0.19);
 
   --text-primary: #22291d;
   --text-secondary: #434d3b;
-  --text-muted: #6e7965;
+  --text-muted: #6c7763;
   --text-faint: #919b88;
 
-  /* Balanced medium-saturation Khaki Accent */
   --primary: #5b7047;
   --primary-hover: #4c5f3b;
   --primary-soft: #e2e9da;
   --primary-border: #bfd0ae;
   --primary-contrast: #ffffff;
 
-  --success: #3b8a62;
-  --success-soft: rgba(59, 138, 98, 0.13);
-  --success-border: rgba(59, 138, 98, 0.32);
+  --success: #2f855a;
+  --success-soft: #e3f4ec;
+  --success-border: #a7dcc2;
 
-  --warning: #c27d29;
-  --warning-soft: rgba(194, 125, 41, 0.13);
-  --warning-border: rgba(194, 125, 41, 0.32);
+  --warning: #b76e18;
+  --warning-soft: #fef1df;
+  --warning-border: #f3ce9b;
 
-  --danger: #c25148;
-  --danger-soft: rgba(194, 81, 72, 0.12);
-  --danger-border: rgba(194, 81, 72, 0.32);
+  --danger: #c2453c;
+  --danger-soft: #fdebe9;
+  --danger-border: #f5bcbc;
 
   --code-bg: #1c2218;
   --code-text: #eef1ea;
@@ -64,35 +85,54 @@
 }
 
 [data-theme='dark'] {
-  /* Medium-muted Khaki / Olive-Slate Dark Palette */
   --bg-outer: #11140f;
   --bg-surface: #1b2018;
-  --bg-header: #21271d;
-  --bg-subtle: #242b20;
-  --bg-hover: #2d3628;
+  --bg-calendar-grid: #1d231a;
+  --bg-header: #22281e;
+  --bg-subtle: #252c21;
+  --bg-hover: #2e3729;
   --bg-backdrop: rgba(6, 8, 5, 0.72);
 
-  /* Minimal underline-only row dividers & selected column highlight */
-  --row-divider: #293124;
-  --row-divider-strong: #3c4735;
-  --col-highlight-bg: rgba(138, 163, 113, 0.17);
+  --row-divider: #2b3426;
+  --row-divider-strong: #3d4936;
+  --col-highlight-bg: rgba(138, 163, 113, 0.18);
   --col-highlight-head: #8aa371;
 
-  /* Empty square: soft borderless dark-olive block */
-  --square-empty: #252d21;
+  --col-weekday-bg: rgba(255, 255, 255, 0.03);
+  --col-weekday-head-bg: rgba(255, 255, 255, 0.09);
+  --col-weekday-head-border: rgba(255, 255, 255, 0.16);
+  --col-weekday-head-text: #f8fafc;
+  --square-weekday-empty: rgba(255, 255, 255, 0.075);
+  --square-weekday-border: rgba(255, 255, 255, 0.12);
 
-  --card-bg: #21271d;
-  --border-light: #283023;
-  --border-default: #343e2e;
-  --border-strong: #495741;
+  --col-sat-bg: rgba(59, 130, 246, 0.085);
+  --col-sat-head-bg: rgba(59, 130, 246, 0.2);
+  --col-sat-head-border: rgba(96, 165, 250, 0.36);
+  --col-sat-head-text: #7cb5ff;
+  --square-sat-empty: rgba(59, 130, 246, 0.14);
+  --square-sat-border: rgba(96, 165, 250, 0.26);
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --col-sun-bg: rgba(239, 68, 68, 0.085);
+  --col-sun-head-bg: rgba(239, 68, 68, 0.2);
+  --col-sun-head-border: rgba(248, 113, 113, 0.36);
+  --col-sun-head-text: #fca5a5;
+  --square-sun-empty: rgba(239, 68, 68, 0.14);
+  --square-sun-border: rgba(248, 113, 113, 0.26);
+
+  --square-empty: #273022;
+
+  --card-bg: #22291e;
+  --border-light: #2a3325;
+  --border-default: #364130;
+  --border-strong: #4d5c44;
+
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.62);
 
   --text-primary: #ecefe8;
   --text-secondary: #c5cdc0;
-  --text-muted: #8e9986;
+  --text-muted: #909b88;
   --text-faint: #677260;
 
   --primary: #8aa371;
@@ -102,16 +142,16 @@
   --primary-contrast: #141911;
 
   --success: #56ad80;
-  --success-soft: rgba(86, 173, 128, 0.16);
-  --success-border: rgba(86, 173, 128, 0.35);
+  --success-soft: rgba(86, 173, 128, 0.18);
+  --success-border: rgba(86, 173, 128, 0.38);
 
-  --warning: #dca048;
-  --warning-soft: rgba(220, 160, 72, 0.16);
-  --warning-border: rgba(220, 160, 72, 0.35);
+  --warning: #e0a346;
+  --warning-soft: rgba(224, 163, 70, 0.18);
+  --warning-border: rgba(224, 163, 70, 0.38);
 
-  --danger: #dc7068;
-  --danger-soft: rgba(220, 112, 104, 0.16);
-  --danger-border: rgba(220, 112, 104, 0.35);
+  --danger: #e4746c;
+  --danger-soft: rgba(228, 116, 108, 0.18);
+  --danger-border: rgba(228, 116, 108, 0.38);
 
   --code-bg: #121610;
   --code-text: #e4e9df;
@@ -188,7 +228,7 @@ button {
 }
 
 /* ============================================================================
-   Top Bar & Top Tabs
+   Top Bar & Top Tabs (일정 | 종합 | 설정)
    ============================================================================ */
 .top-bar {
   height: 40px;
@@ -224,7 +264,7 @@ button {
   padding: 0 7px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
-  background: var(--bg-surface);
+  background: var(--card-bg);
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
@@ -312,7 +352,7 @@ button {
   top: 31px;
   right: 0;
   width: 210px;
-  background: var(--bg-surface);
+  background: var(--card-bg);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
@@ -324,7 +364,8 @@ button {
 }
 
 /* ============================================================================
-   Tab 1: Underline-Only Row Schedule + Clickable Date Column Highlight
+   Tab 1: Schedule Grid (Near-White Very Pale Khaki Canvas + 1.5x Vertical Squares
+          + Weekday=White / Sat=Blue / Sun=Red Columns)
    ============================================================================ */
 .schedule-tab-view {
   flex: 1;
@@ -332,7 +373,7 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg-surface);
+  background: var(--bg-calendar-grid);
 }
 
 .week-subbar {
@@ -342,6 +383,7 @@ button {
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--row-divider);
+  background: var(--bg-calendar-grid);
   flex-shrink: 0;
 }
 
@@ -399,64 +441,89 @@ button {
   color: var(--primary);
 }
 
-/* 외곽선 없이 초밀착(~1mm 간격) 밑줄로만 행을 나누는 컨테이너 */
+/* 흰색에 가까운 매우 엷은 카키색 배경의 캘린더 그리드 컨테이너 */
 .row-matrix-container {
   flex: 1;
   min-height: 0;
   width: 100%;
-  padding: 4px 12px 8px;
+  padding: 5px 12px 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--bg-calendar-grid);
 }
 
-/* 클릭 가능한 상단 날짜 헤더 */
+/* 요일 헤더: 평일=흰색, 토=파란색, 일=빨간색 */
 .weekday-header-strip {
-  height: 24px;
+  height: 26px;
   flex-shrink: 0;
   display: grid;
   grid-template-columns: 58px repeat(7, minmax(0, 1fr));
   column-gap: 3px;
   align-items: center;
   border-bottom: 1px solid var(--row-divider-strong);
-  margin-bottom: 1px;
+  padding-bottom: 2px;
 }
 
 .weekday-col-btn {
-  height: 20px;
-  border: none;
-  background: transparent;
-  border-radius: 4px;
+  height: 21px;
+  border-radius: 5px;
   padding: 0 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 2px;
   font-size: 10.5px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: filter 0.12s ease, transform 0.1s ease;
 }
 
-.weekday-col-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+.weekday-col-btn--weekday {
+  background: var(--col-weekday-head-bg);
+  border: 1px solid var(--col-weekday-head-border);
+  color: var(--col-weekday-head-text);
+}
+
+.weekday-col-btn--sat {
+  background: var(--col-sat-head-bg);
+  border: 1px solid var(--col-sat-head-border);
+  color: var(--col-sat-head-text);
+}
+
+.weekday-col-btn--sun {
+  background: var(--col-sun-head-bg);
+  border: 1px solid var(--col-sun-head-border);
+  color: var(--col-sun-head-text);
 }
 
 .weekday-col-btn--today {
-  color: var(--primary);
-  font-weight: 700;
+  box-shadow: inset 0 -2px 0 currentColor;
 }
 
-.weekday-col-btn--selected {
-  background: var(--col-highlight-head) !important;
-  color: var(--primary-contrast) !important;
-  font-weight: 700;
+.weekday-col-btn--selected.weekday-col-btn--weekday {
+  background: var(--col-highlight-head);
+  border-color: var(--col-highlight-head);
+  color: var(--primary-contrast);
+  box-shadow: none;
 }
 
-/* 행 목록: flex: 1 늘림을 제거하여 인원별 위·아래 간격을 약 1mm(3~4px)로 초밀착 */
+.weekday-col-btn--selected.weekday-col-btn--sat {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.weekday-col-btn--selected.weekday-col-btn--sun {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* 행 목록: 네모칸 수직 길이 1.5배(25px -> 38px) + 행 간격 ~1mm(4px) 밀착 */
 .rows-stack {
   flex: 0 1 auto;
   min-height: 0;
@@ -466,7 +533,7 @@ button {
 }
 
 .person-row-line {
-  height: 29px;
+  height: 42px;
   flex-shrink: 0;
   display: grid;
   grid-template-columns: 58px repeat(7, minmax(0, 1fr));
@@ -476,7 +543,7 @@ button {
 }
 
 .person-row-line--me {
-  background: rgba(91, 112, 71, 0.075);
+  background: rgba(91, 112, 71, 0.065);
   border-radius: 4px;
   padding-left: 3px;
   margin-left: -3px;
@@ -488,7 +555,6 @@ button {
 
 .person-row-line--common {
   border-bottom: 1.5px solid var(--row-divider-strong);
-  margin-bottom: 1px;
 }
 
 .row-name-label {
@@ -521,7 +587,7 @@ button {
   font-weight: 700;
 }
 
-/* 각 요일 칸 슬롯: 위·아래 네모칸 간격 약 1mm(3px~3.5px) 유지 */
+/* 요일별 열 배경색: 평일=흰색, 토=파란색, 일=빨간색 */
 .row-square-cell {
   width: 100%;
   height: 100%;
@@ -531,24 +597,58 @@ button {
   transition: background-color 0.14s ease, opacity 0.14s ease;
 }
 
-.row-square-cell--col-selected {
+.row-square-cell--weekday {
+  background: var(--col-weekday-bg);
+}
+
+.row-square-cell--sat {
+  background: var(--col-sat-bg);
+}
+
+.row-square-cell--sun {
+  background: var(--col-sun-bg);
+}
+
+.row-square-cell--col-selected.row-square-cell--weekday {
   background: var(--col-highlight-bg);
 }
 
-.row-square-cell--col-dimmed {
-  opacity: 0.48;
+.row-square-cell--col-selected.row-square-cell--sat {
+  background: rgba(37, 99, 235, 0.18);
 }
 
-/* 네모칸 본체: 행 높이 29px 안에 25.5px 높이로 밀착 (상하 이격 총 ~3.5px ≈ 1mm) */
+.row-square-cell--col-selected.row-square-cell--sun {
+  background: rgba(220, 38, 38, 0.18);
+}
+
+.row-square-cell--col-dimmed {
+  opacity: 0.42;
+}
+
+/* 네모칸 본체: 수직 길이 1.5배 (25px -> 38px) */
 .color-square-box {
   width: 100%;
-  height: 25px;
-  border-radius: 4px;
-  border: none;
-  background: var(--square-empty);
+  height: 38px;
+  border-radius: 5px;
+  border: 1px solid var(--square-weekday-border);
+  background: var(--square-weekday-empty);
   padding: 0;
   position: relative;
   transition: transform 0.1s ease, box-shadow 0.12s ease;
+}
+
+.row-square-cell--sat .color-square-box:not(.color-square-box--filled) {
+  background: var(--square-sat-empty);
+  border-color: var(--square-sat-border);
+}
+
+.row-square-cell--sun .color-square-box:not(.color-square-box--filled) {
+  background: var(--square-sun-empty);
+  border-color: var(--square-sun-border);
+}
+
+.color-square-box--filled {
+  border-color: rgba(0, 0, 0, 0.12);
 }
 
 .color-square-box--readonly {
@@ -556,11 +656,11 @@ button {
 }
 
 .color-square-box--editable:hover {
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
 
 .color-square-box--editable:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .color-square-box--picking {
@@ -568,7 +668,6 @@ button {
   z-index: 2;
 }
 
-/* 반영 전 임시 선택(Draft)된 요일 칸 표시 */
 .color-square-box--draft {
   box-shadow: inset 0 0 0 1.5px var(--text-primary);
 }
@@ -576,8 +675,8 @@ button {
 .color-square-box--draft::after {
   content: '';
   position: absolute;
-  top: 2.5px;
-  right: 2.5px;
+  top: 3px;
+  right: 3px;
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -589,13 +688,19 @@ button {
   box-shadow: 0 0 0 1.5px var(--primary);
 }
 
-/* ============================================================================
-   주간 상태 일괄 [반영] 액션 바 (그리드 바로 아래 배치)
-   ============================================================================ */
+.row-square-cell--col-selected.row-square-cell--sat .color-square-box {
+  box-shadow: 0 0 0 1.5px #2563eb;
+}
+
+.row-square-cell--col-selected.row-square-cell--sun .color-square-box {
+  box-shadow: 0 0 0 1.5px #dc2626;
+}
+
+/* 주간 상태 일괄 [반영] 액션 바 */
 .apply-draft-bar {
   flex-shrink: 0;
-  margin-top: 8px;
-  padding: 7px 10px;
+  margin-top: 7px;
+  padding: 6px 10px;
   border-radius: var(--radius-md);
   background: var(--bg-header);
   border: 1px solid var(--border-default);
@@ -631,9 +736,7 @@ button {
   flex-shrink: 0;
 }
 
-/* ============================================================================
-   요일 칸 클릭 시 색상이 주르륵 펼쳐지는 플로팅 팔레트 (Color Fan-out Strip)
-   ============================================================================ */
+/* 요일 칸 클릭 시 색상이 주르륵 펼쳐지는 플로팅 팔레트 */
 @keyframes fanoutStripIn {
   0% {
     opacity: 0;
@@ -764,7 +867,7 @@ button {
   padding: 0 8px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-default);
-  background: var(--bg-surface);
+  background: var(--card-bg);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
@@ -793,71 +896,158 @@ button {
 }
 
 /* ============================================================================
-   Tab 2: Ultra-Compact Polls List (불필요한 장식 제거, 밑줄 중심 컴팩트 리스트)
+   Tab 2: 종합 탭 (통일 2줄 카드 프리셋 + 외곽선 + 4mm 이상 상하 간격 + 헤더 하이라이트)
    ============================================================================ */
 .tab-scroll-pane {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
-.polls-top-row {
+.polls-sort-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--row-divider-strong);
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.polls-filter-links {
-  display: flex;
+.polls-sort-group {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
 }
 
-.polls-filter-link {
+.polls-sort-btn {
+  height: 24px;
+  padding: 0 8px;
   border: none;
+  border-radius: var(--radius-xs);
   background: transparent;
-  padding: 2px 0;
-  font-size: 12px;
-  font-weight: 600;
   color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.polls-filter-link--active {
+.polls-sort-btn--active {
+  background: var(--card-bg);
   color: var(--primary);
   font-weight: 700;
+  box-shadow: var(--shadow-xs);
 }
 
-.compact-poll-list {
+/* 종합 항목 간 상하 4mm 이상(18px ≈ 4.8mm) 간격 및 명확한 외곽선 구분 */
+.polls-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 18px;
+}
+
+.poll-preset-card {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-xs);
+  position: relative;
   display: flex;
   flex-direction: column;
 }
 
-.compact-poll-row {
-  padding: 10px 2px;
-  border-bottom: 1px solid var(--row-divider);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.compact-poll-row:last-child {
-  border-bottom: none;
-}
-
-.compact-poll-head {
+/* 1줄차: 유형별 색상 & 표시 하이라이트 헤더 (좌: 표시+제목 / 우측 끝: 마감일·시간) */
+.poll-preset-header {
+  padding: 8px 11px;
+  border-radius: 8.5px 8.5px 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  border-bottom: 1px solid var(--border-light);
 }
 
-.compact-poll-title {
+.poll-preset-header--notice {
+  background: rgba(63, 155, 110, 0.15);
+  border-bottom-color: rgba(63, 155, 110, 0.28);
+  --cat-badge-bg: #2f855a;
+  --cat-deadline-color: #235e40;
+}
+
+.poll-preset-header--dutch {
+  background: rgba(204, 134, 44, 0.17);
+  border-bottom-color: rgba(204, 134, 44, 0.32);
+  --cat-badge-bg: #b76e18;
+  --cat-deadline-color: #824d0e;
+}
+
+.poll-preset-header--attend {
+  background: rgba(72, 122, 161, 0.16);
+  border-bottom-color: rgba(72, 122, 161, 0.3);
+  --cat-badge-bg: #2e6796;
+  --cat-deadline-color: #1f4b6e;
+}
+
+.poll-preset-header--collect {
+  background: rgba(198, 85, 75, 0.15);
+  border-bottom-color: rgba(198, 85, 75, 0.28);
+  --cat-badge-bg: #b9443b;
+  --cat-deadline-color: #872d26;
+}
+
+[data-theme='dark'] .poll-preset-header--notice {
+  background: rgba(63, 155, 110, 0.22);
+  --cat-badge-bg: #3b9668;
+  --cat-deadline-color: #a7e4c5;
+}
+
+[data-theme='dark'] .poll-preset-header--dutch {
+  background: rgba(204, 134, 44, 0.22);
+  --cat-badge-bg: #c98127;
+  --cat-deadline-color: #f6d3a1;
+}
+
+[data-theme='dark'] .poll-preset-header--attend {
+  background: rgba(72, 122, 161, 0.23);
+  --cat-badge-bg: #3f7cb0;
+  --cat-deadline-color: #b7d7f4;
+}
+
+[data-theme='dark'] .poll-preset-header--collect {
+  background: rgba(198, 85, 75, 0.22);
+  --cat-badge-bg: #c7534a;
+  --cat-deadline-color: #f7bdb8;
+}
+
+.poll-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.poll-cat-highlight {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--cat-badge-bg, var(--primary));
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.poll-header-title {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
@@ -867,64 +1057,207 @@ button {
   white-space: nowrap;
 }
 
-.compact-poll-meta {
+.poll-header-deadline {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cat-deadline-color, var(--text-secondary));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 2줄차: 모든 카드가 동일한 통일 프리셋 바
+   [참여현황 6/8] [본인 참여 하이라이트 배지] [계좌(활성/비활성)] [제외] [⋮ 관리자 메뉴] */
+.poll-preset-footer {
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.poll-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.poll-footer-right {
   display: flex;
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  font-size: 11px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
-.compact-poll-count {
-  font-weight: 700;
-  color: var(--primary);
-}
-
-/* 3-state inline mini selector for check polls */
-.mini-state-group {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  background: var(--bg-subtle);
-  padding: 2px;
-  border-radius: var(--radius-sm);
-}
-
-.mini-state-btn {
+.poll-ratio-chip {
   height: 25px;
+  padding: 0 7px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+/* 본인 참여 여부 하이라이트 배지 (클릭하여 즉시 참여 전환 가능) */
+.my-participation-badge {
+  height: 25px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: transform 0.1s ease, filter 0.12s ease;
+}
+
+.my-participation-badge:active {
+  transform: scale(0.96);
+}
+
+.my-participation-badge--done {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.my-participation-badge--unchecked {
+  background: var(--warning-soft);
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+
+.my-participation-badge--exempt {
+  background: var(--bg-subtle);
+  border-color: var(--border-default);
+  color: var(--text-muted);
+}
+
+/* 계좌(활성/비활성) & 제외 버튼 */
+.poll-ctrl-btn {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.poll-ctrl-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.poll-ctrl-btn:disabled {
+  opacity: 0.34;
+  background: var(--bg-subtle);
+  cursor: not-allowed;
+}
+
+.poll-ctrl-btn--account-on {
+  border-color: var(--warning-border);
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.poll-ctrl-btn--exempt-on {
+  background: var(--text-secondary);
+  border-color: var(--text-secondary);
+  color: var(--card-bg);
+  font-weight: 700;
+}
+
+/* 관리자 전용 세로점 3개 (⋮ 케밥 메뉴: 수정 / 삭제 / 독촉) */
+.poll-kebab-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.poll-kebab-btn {
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.poll-kebab-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.poll-kebab-menu {
+  position: absolute;
+  top: 29px;
+  right: 0;
+  z-index: 65;
+  background: var(--card-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.poll-kebab-action {
+  height: 25px;
+  padding: 0 8px;
   border: none;
   border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.mini-state-btn--active-none {
-  background: var(--card-bg);
   color: var(--text-primary);
-  box-shadow: var(--shadow-xs);
-}
-
-.mini-state-btn--active-done {
-  background: var(--primary);
-  color: var(--primary-contrast);
-}
-
-.mini-state-btn--active-exempt {
-  background: var(--bg-hover);
-  color: var(--text-secondary);
-}
-
-.compact-poll-subline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   font-size: 11px;
-  color: var(--text-muted);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.poll-kebab-action:hover {
+  background: var(--bg-hover);
+}
+
+.poll-kebab-action--remind {
+  color: var(--warning);
+}
+
+.poll-kebab-action--delete {
+  color: var(--danger);
+}
+
+/* 참여현황(6/8) 클릭 시 펼쳐지는 간결한 명단 서랍 */
+.poll-members-peek {
+  padding: 7px 11px 9px;
+  border-top: 1px dashed var(--border-light);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
 }
 
 /* ============================================================================

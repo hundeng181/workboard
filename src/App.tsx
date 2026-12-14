@@ -80,6 +80,7 @@ export function App() {
   const [pollCreateState, setPollCreateState] = useState<{
     open: boolean;
     template?: PollTemplate | null;
+    editingPoll?: PollItem | null;
   }>({ open: false });
 
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -302,14 +303,20 @@ export function App() {
     setVisibleLayerIds(new Set(db.layers.map((l) => l.id)));
   };
 
-  const handleCreatePoll = (newPoll: PollItem, newTemplate?: PollTemplate) => {
+  const handleSavePoll = (savedPoll: PollItem) => {
+    const isEditing = db.polls.some((p) => p.id === savedPoll.id);
     setDb((prev) => ({
       ...prev,
-      polls: [newPoll, ...prev.polls],
-      templates: newTemplate ? [...prev.templates, newTemplate] : prev.templates,
+      polls: isEditing
+        ? prev.polls.map((p) => (p.id === savedPoll.id ? savedPoll : p))
+        : [savedPoll, ...prev.polls],
     }));
     setPollCreateState({ open: false });
-    pushToast(`「${newPoll.title}」 생성 완료`);
+    pushToast(
+      isEditing
+        ? `「${savedPoll.title}」 수정 완료`
+        : `「${savedPoll.title}」 추가 완료`
+    );
   };
 
   const handleUpdatePollResponse = (
@@ -471,7 +478,7 @@ export function App() {
           </>
         )}
 
-        {/* 탭 2: 컴팩트 취합 */}
+        {/* 탭 2: 종합 */}
         {activeTab === 'polls' && (
           <PollsSidebar
             polls={db.polls}
@@ -481,19 +488,21 @@ export function App() {
             canManagePolls={canManagePolls(currentUser)}
             canSendReminders={canSendReminders(currentUser)}
             onOpenCreateModal={(template) =>
-              setPollCreateState({ open: true, template: template ?? null })
+              setPollCreateState({
+                open: true,
+                template: template ?? null,
+                editingPoll: null,
+              })
+            }
+            onOpenEditModal={(poll) =>
+              setPollCreateState({
+                open: true,
+                template: null,
+                editingPoll: poll,
+              })
             }
             onUpdateResponse={handleUpdatePollResponse}
             onTriggerKakaoReminder={handleTriggerKakaoReminder}
-            onToggleArchivePoll={(pollId, archive) => {
-              setDb((prev) => ({
-                ...prev,
-                polls: prev.polls.map((p) =>
-                  p.id === pollId ? { ...p, isArchived: archive } : p
-                ),
-              }));
-              pushToast(archive ? '보관함으로 이동됨' : '진행 중으로 복원됨');
-            }}
             onDeletePoll={(pollId) => {
               setDb((prev) => ({
                 ...prev,
@@ -556,10 +565,11 @@ export function App() {
       {pollCreateState.open && (
         <PollCreateModal
           initialTemplate={pollCreateState.template}
+          editingPoll={pollCreateState.editingPoll}
           templates={db.templates}
           members={db.members}
           currentUserId={currentUser.id}
-          onCreatePoll={handleCreatePoll}
+          onSavePoll={handleSavePoll}
           onClose={() => setPollCreateState({ open: false })}
         />
       )}

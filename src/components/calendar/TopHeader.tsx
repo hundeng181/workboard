@@ -190,7 +190,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       </div>
 
-      {/* 상단 탭 바: 일정 | 취합 | 설정 */}
+      {/* 상단 탭 바: 일정 | 종합 | 설정 */}
       <nav className="top-tabs-bar" role="tablist" aria-label="메인 탭 메뉴">
         <button
           id="tab-schedule"
@@ -213,7 +213,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           onClick={() => onSelectTab('polls')}
         >
           <ClipboardCheck size={14} />
-          <span>취합</span>
+          <span>종합</span>
           {activePollCount > 0 && (
             <span className="tab-count-pill">{activePollCount}</span>
           )}
