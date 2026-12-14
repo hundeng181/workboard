@@ -230,10 +230,10 @@ export function App() {
 
   const canEditAllRows = canEditSchedules(currentUser);
 
-  // 요일 칸에서 펼침 색상 중 하나를 선택했을 때 draftStatusMap에 기록
+  // 요일 칸(단일 또는 연속 드래그 범위)에서 펼침 색상을 선택했을 때 draftStatusMap에 일괄 기록
   const handleSelectDraftStatus = (
     memberId: string,
-    dateKey: string,
+    dateKeys: string[],
     layerId: string | null
   ) => {
     if (!canEditAllRows && memberId !== currentUser.id) {
@@ -250,15 +250,16 @@ export function App() {
       });
     }
 
-    const savedLayerId = getSavedCellPrimaryLayerId(db.schedules, memberId, dateKey);
-    const key = makeDraftCellKey(memberId, dateKey);
-
     setDraftStatusMap((prev) => {
       const next = { ...prev };
-      if (savedLayerId === layerId) {
-        delete next[key];
-      } else {
-        next[key] = layerId;
+      for (const dateKey of dateKeys) {
+        const savedLayerId = getSavedCellPrimaryLayerId(db.schedules, memberId, dateKey);
+        const key = makeDraftCellKey(memberId, dateKey);
+        if (savedLayerId === layerId) {
+          delete next[key];
+        } else {
+          next[key] = layerId;
+        }
       }
       return next;
     });
