@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import {
-  COMMON_ROW_ID,
   type AppTab,
   type BoardDatabaseSnapshot,
   type BoardSettings,
@@ -9,7 +8,6 @@ import {
   type PollItem,
   type PollResponse,
   type PollTemplate,
-  type ScheduleItem,
   type ScheduleLayer,
   type ThemeMode,
 } from './types/board';
@@ -38,17 +36,17 @@ import {
 } from './services/dataService';
 import {
   addDays,
+  applyDraftStatusMapToSchedules,
   computeDailyAvailability,
   formatWeekHeaderLabel,
+  getSavedCellPrimaryLayerId,
   getTodayDateKey,
   getWeekDays,
-  isScheduleActiveOnDate,
+  makeDraftCellKey,
 } from './utils/dateUtils';
 import { LoginGate } from './components/auth/LoginGate';
 import { TopHeader } from './components/calendar/TopHeader';
 import { WeeklyMatrixGrid } from './components/calendar/WeeklyMatrixGrid';
-import { CellDetailModal } from './components/calendar/CellDetailModal';
-import { ScheduleModal } from './components/calendar/ScheduleModal';
 import { LayerToggleBar } from './components/layers/LayerToggleBar';
 import { PollsSidebar } from './components/sidebar/PollsSidebar';
 import { PollCreateModal } from './components/sidebar/PollCreateModal';
@@ -74,20 +72,10 @@ export function App() {
     () => new Set(db.layers.map((l) => l.id))
   );
 
-  // 네모칸 터치 상세 팝업 상태
-  const [cellPopupState, setCellPopupState] = useState<{
-    open: boolean;
-    memberId: string;
-    dateKey: string;
-  }>({ open: false, memberId: COMMON_ROW_ID, dateKey: getTodayDateKey() });
-
-  // 네모칸 색상/일정 지정 모달 상태
-  const [scheduleModalState, setScheduleModalState] = useState<{
-    open: boolean;
-    item?: ScheduleItem | null;
-    memberId: string;
-    dateKey: string;
-  }>({ open: false, memberId: COMMON_ROW_ID, dateKey: getTodayDateKey() });
+  // 주간 상태 변경 임시 저장소: key = `${memberId}::${dateKey}`, value = layerId | null
+  const [draftStatusMap, setDraftStatusMap] = useState<Record<string, string | null>>(
+    {}
+  );
 
   const [pollCreateState, setPollCreateState] = useState<{
     open: boolean;
@@ -104,10 +92,9 @@ export function App() {
     setToasts((prev) => [...prev.slice(-2), { id, text }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 2800);
+    }, 2600);
   }, []);
 
-  // 라이트/다크 테마 동기화
   useEffect(() => {
     saveThemeMode(themeMode);
   }, [themeMode]);
@@ -211,13 +198,15 @@ export function App() {
   const handleLoginAs = (memberId: string) => {
     setAuthMemberId(memberId);
     saveAuthMemberId(memberId);
+    setDraftStatusMap({});
     const found = db.members.find((m) => m.id === memberId);
     if (found) {
-      pushToast(`${found.name} (${getRoleDisplayName(found.role)}) 로그인됨`);
+      pushToast(`${found.name} (${getRoleDisplayName(found.role)}) 전환됨`);
     }
   };
 
   const handleLogout = () => {
+    setDraftStatusMap({});
     setAuthMemberId(null);
     saveAuthMemberId(null);
   };
@@ -238,40 +227,63 @@ export function App() {
     );
   }
 
-  const userCanEdit = canEditSchedules(currentUser);
+  const canEditAllRows = canEditSchedules(currentUser);
 
-  // 네모칸 터치: 색상이 칠해져 있으면 상세 팝업, 빈 칸이면 색상 지정 팝업
-  const handleSquareTap = (
+  // 요일 칸에서 펼침 색상 중 하나를 선택했을 때 draftStatusMap에 기록
+  const handleSelectDraftStatus = (
     memberId: string,
     dateKey: string,
-    cellItems: ScheduleItem[]
+    layerId: string | null
   ) => {
-    if (cellItems.length > 0) {
-      setCellPopupState({ open: true, memberId, dateKey });
-    } else if (userCanEdit) {
-      setScheduleModalState({ open: true, item: null, memberId, dateKey });
+    if (!canEditAllRows && memberId !== currentUser.id) {
+      pushToast('본인 이름 행만 변경할 수 있습니다.');
+      return;
     }
-  };
 
-  const handleSaveSchedule = (item: ScheduleItem) => {
-    setDb((prev) => {
-      const exists = prev.schedules.some((s) => s.id === item.id);
-      const nextSchedules = exists
-        ? prev.schedules.map((s) => (s.id === item.id ? item : s))
-        : [...prev.schedules, item];
-      return { ...prev, schedules: nextSchedules };
+    if (layerId) {
+      setVisibleLayerIds((prev) => {
+        if (prev.has(layerId)) return prev;
+        const next = new Set(prev);
+        next.add(layerId);
+        return next;
+      });
+    }
+
+    const savedLayerId = getSavedCellPrimaryLayerId(db.schedules, memberId, dateKey);
+    const key = makeDraftCellKey(memberId, dateKey);
+
+    setDraftStatusMap((prev) => {
+      const next = { ...prev };
+      if (savedLayerId === layerId) {
+        delete next[key];
+      } else {
+        next[key] = layerId;
+      }
+      return next;
     });
-    setScheduleModalState((s) => ({ ...s, open: false }));
-    pushToast('저장되었습니다.');
   };
 
-  const handleDeleteSchedule = (id: string) => {
+  // 하단 [반영] 버튼 클릭 시 주간 변경 상태 일괄 저장
+  const handleApplyDrafts = () => {
+    const count = Object.keys(draftStatusMap).length;
+    if (count === 0) return;
+
     setDb((prev) => ({
       ...prev,
-      schedules: prev.schedules.filter((s) => s.id !== id),
+      schedules: applyDraftStatusMapToSchedules({
+        schedules: prev.schedules,
+        draftMap: draftStatusMap,
+        layers: prev.layers,
+        actorId: currentUser.id,
+      }),
     }));
-    setScheduleModalState((s) => ({ ...s, open: false }));
-    pushToast('삭제되었습니다.');
+    setDraftStatusMap({});
+    pushToast(`주간 상태 ${count}건이 반영되었습니다.`);
+  };
+
+  const handleDiscardDrafts = () => {
+    setDraftStatusMap({});
+    pushToast('선택한 변경사항을 취소했습니다.');
   };
 
   const handleToggleLayer = (layerId: string) => {
@@ -405,19 +417,9 @@ export function App() {
   const activePollCount = db.polls.filter((p) => !p.isArchived).length;
   const pendingBotQueueCount = db.reminderQueue.filter((q) => q.status === 'pending').length;
 
-  const cellPopupItems = cellPopupState.open
-    ? db.schedules.filter(
-        (s) =>
-          s.memberId === cellPopupState.memberId &&
-          visibleLayerIds.has(s.layerId) &&
-          isScheduleActiveOnDate(s, cellPopupState.dateKey)
-      )
-    : [];
-
   return (
     <div className="app-outer">
       <div className="app-shell">
-        {/* 상단 헤더 + 탭 바 (일정 | 취합 | 설정) */}
         <TopHeader
           boardName={db.settings.boardName}
           activeTab={activeTab}
@@ -435,7 +437,7 @@ export function App() {
           onLogout={handleLogout}
         />
 
-        {/* 탭 1: 메인 일정 (이름 옆 텍스트 없는 컬러 네모칸 + 하단 색상 범례) */}
+        {/* 탭 1: 메인 일정 (초밀착 행 + 컬러 펼침 선택 + 하단 반영 바 + 범례) */}
         {activeTab === 'schedule' && (
           <>
             <WeeklyMatrixGrid
@@ -445,14 +447,19 @@ export function App() {
               todayAvailability={todayAvailability}
               members={db.members}
               currentUserId={currentUser.id}
+              canEditAllRows={canEditAllRows}
               layers={db.layers}
               visibleLayerIds={visibleLayerIds}
               schedules={db.schedules}
               showCommonRow={db.settings.showCommonRow}
+              draftStatusMap={draftStatusMap}
+              onSelectDraftStatus={handleSelectDraftStatus}
+              onApplyDrafts={handleApplyDrafts}
+              onDiscardDrafts={handleDiscardDrafts}
               onPrevWeek={() => setAnchorDateKey((k) => addDays(k, -7))}
               onNextWeek={() => setAnchorDateKey((k) => addDays(k, 7))}
               onGoToday={() => setAnchorDateKey(getTodayDateKey())}
-              onSquareTap={handleSquareTap}
+              onNotify={pushToast}
             />
 
             <LayerToggleBar
@@ -464,7 +471,7 @@ export function App() {
           </>
         )}
 
-        {/* 탭 2: 취합·체크 */}
+        {/* 탭 2: 컴팩트 취합 */}
         {activeTab === 'polls' && (
           <PollsSidebar
             polls={db.polls}
@@ -526,6 +533,7 @@ export function App() {
               try {
                 const imported = parseImportedSnapshotJson(jsonText);
                 setDb(imported);
+                setDraftStatusMap({});
                 pushToast('백업 복원 완료');
               } catch (err) {
                 pushToast(
@@ -536,6 +544,7 @@ export function App() {
             onResetToSeed={() => {
               const reset = resetBoardDatabaseToSeed();
               setDb(reset);
+              setDraftStatusMap({});
               setVisibleLayerIds(new Set(reset.layers.map((l) => l.id)));
               pushToast('초기 데이터로 리셋됨');
             }}
@@ -544,55 +553,6 @@ export function App() {
         )}
       </div>
 
-      {/* 네모칸 상세 확인 팝업 */}
-      {cellPopupState.open && cellPopupItems.length > 0 && (
-        <CellDetailModal
-          memberId={cellPopupState.memberId}
-          dateKey={cellPopupState.dateKey}
-          items={cellPopupItems}
-          members={db.members}
-          layers={db.layers}
-          canEdit={userCanEdit}
-          onEditItem={(item) => {
-            setCellPopupState((s) => ({ ...s, open: false }));
-            setScheduleModalState({
-              open: true,
-              item,
-              memberId: item.memberId,
-              dateKey: item.date,
-            });
-          }}
-          onDeleteItem={(id) => {
-            handleDeleteSchedule(id);
-            if (cellPopupItems.length <= 1) {
-              setCellPopupState((s) => ({ ...s, open: false }));
-            }
-          }}
-          onAddNewOnCell={(memberId, dateKey) => {
-            setCellPopupState((s) => ({ ...s, open: false }));
-            setScheduleModalState({ open: true, item: null, memberId, dateKey });
-          }}
-          onClose={() => setCellPopupState((s) => ({ ...s, open: false }))}
-        />
-      )}
-
-      {/* 네모칸 색상 지정 / 수정 모달 */}
-      {scheduleModalState.open && (
-        <ScheduleModal
-          initialItem={scheduleModalState.item}
-          defaultMemberId={scheduleModalState.memberId}
-          defaultDateKey={scheduleModalState.dateKey}
-          members={db.members}
-          layers={db.layers}
-          canEdit={userCanEdit}
-          currentUserId={currentUser.id}
-          onSave={handleSaveSchedule}
-          onDelete={handleDeleteSchedule}
-          onClose={() => setScheduleModalState((s) => ({ ...s, open: false }))}
-        />
-      )}
-
-      {/* 새 취합 생성 모달 */}
       {pollCreateState.open && (
         <PollCreateModal
           initialTemplate={pollCreateState.template}
@@ -604,7 +564,6 @@ export function App() {
         />
       )}
 
-      {/* 일정 요약 공유 모달 */}
       {isExportModalOpen && (
         <TextExporterModal
           boardName={db.settings.boardName}
@@ -617,7 +576,6 @@ export function App() {
         />
       )}
 
-      {/* 알림봇 큐 모달 */}
       {isBotModalOpen && (
         <BotStatusModal
           botHeartbeat={db.botHeartbeat}
@@ -641,7 +599,7 @@ export function App() {
         <div className="toast-stack" role="status" aria-live="polite">
           {toasts.map((t) => (
             <div key={t.id} className="toast-item">
-              <CheckCircle2 size={14} style={{ color: '#34d399', flexShrink: 0 }} />
+              <CheckCircle2 size={14} style={{ color: '#56ad80', flexShrink: 0 }} />
               <span>{t.text}</span>
             </div>
           ))}

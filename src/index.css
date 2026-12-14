@@ -399,12 +399,12 @@ button {
   color: var(--primary);
 }
 
-/* 외곽선 없이 깔끔한 밑줄로만 행을 나누는 컨테이너 */
+/* 외곽선 없이 초밀착(~1mm 간격) 밑줄로만 행을 나누는 컨테이너 */
 .row-matrix-container {
   flex: 1;
   min-height: 0;
   width: 100%;
-  padding: 4px 12px 2px;
+  padding: 4px 12px 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -412,20 +412,21 @@ button {
 
 /* 클릭 가능한 상단 날짜 헤더 */
 .weekday-header-strip {
-  height: 26px;
+  height: 24px;
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
-  column-gap: 4px;
+  grid-template-columns: 58px repeat(7, minmax(0, 1fr));
+  column-gap: 3px;
   align-items: center;
   border-bottom: 1px solid var(--row-divider-strong);
+  margin-bottom: 1px;
 }
 
 .weekday-col-btn {
-  height: 21px;
+  height: 20px;
   border: none;
   background: transparent;
-  border-radius: 5px;
+  border-radius: 4px;
   padding: 0 2px;
   display: inline-flex;
   align-items: center;
@@ -444,43 +445,50 @@ button {
   color: var(--text-primary);
 }
 
-/* 오늘 날짜는 텍스트 색상과 밑점 정도로만 은은하게 표시 */
 .weekday-col-btn--today {
   color: var(--primary);
   font-weight: 700;
 }
 
-/* 사용자가 날짜를 눌렀을 때 해당 열 헤더 강하게 포커스 */
 .weekday-col-btn--selected {
   background: var(--col-highlight-head) !important;
   color: var(--primary-contrast) !important;
   font-weight: 700;
 }
 
+/* 행 목록: flex: 1 늘림을 제거하여 인원별 위·아래 간격을 약 1mm(3~4px)로 초밀착 */
 .rows-stack {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
 
-/* 외곽선 박스 제거 -> 밑줄(border-bottom)만으로 행을 간결하게 구분 */
 .person-row-line {
-  flex: 1;
-  min-height: 0;
+  height: 29px;
+  flex-shrink: 0;
   display: grid;
-  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
-  column-gap: 4px;
-  align-items: stretch;
+  grid-template-columns: 58px repeat(7, minmax(0, 1fr));
+  column-gap: 3px;
+  align-items: center;
   border-bottom: 1px solid var(--row-divider);
 }
 
-.person-row-line:last-child {
-  border-bottom: none;
+.person-row-line--me {
+  background: rgba(91, 112, 71, 0.075);
+  border-radius: 4px;
+  padding-left: 3px;
+  margin-left: -3px;
+}
+
+[data-theme='dark'] .person-row-line--me {
+  background: rgba(138, 163, 113, 0.1);
 }
 
 .person-row-line--common {
   border-bottom: 1.5px solid var(--row-divider-strong);
+  margin-bottom: 1px;
 }
 
 .row-name-label {
@@ -492,7 +500,7 @@ button {
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .row-name-label--me {
@@ -500,20 +508,26 @@ button {
   color: var(--primary);
 }
 
+.row-me-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
 .row-name-label--common {
   color: var(--text-muted);
   font-weight: 700;
 }
 
-/* 각 요일 칸 슬롯: 날짜 클릭 시 세로로 자연스럽게 이어지는 열 강조 배경 */
+/* 각 요일 칸 슬롯: 위·아래 네모칸 간격 약 1mm(3px~3.5px) 유지 */
 .row-square-cell {
   width: 100%;
   height: 100%;
-  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 1px;
   transition: background-color 0.14s ease, opacity 0.14s ease;
 }
 
@@ -525,29 +539,205 @@ button {
   opacity: 0.48;
 }
 
-/* 네모칸 본체: 외곽선 없이 면(fill)으로만 깔끔하게 표현 */
+/* 네모칸 본체: 행 높이 29px 안에 25.5px 높이로 밀착 (상하 이격 총 ~3.5px ≈ 1mm) */
 .color-square-box {
   width: 100%;
-  height: 68%;
-  max-height: 27px;
-  border-radius: 5px;
+  height: 25px;
+  border-radius: 4px;
   border: none;
   background: var(--square-empty);
   padding: 0;
+  position: relative;
   transition: transform 0.1s ease, box-shadow 0.12s ease;
+}
+
+.color-square-box--readonly {
+  cursor: default;
+}
+
+.color-square-box--editable:hover {
+  transform: scale(1.05);
+}
+
+.color-square-box--editable:active {
+  transform: scale(0.95);
+}
+
+.color-square-box--picking {
+  box-shadow: 0 0 0 2px var(--primary);
+  z-index: 2;
+}
+
+/* 반영 전 임시 선택(Draft)된 요일 칸 표시 */
+.color-square-box--draft {
+  box-shadow: inset 0 0 0 1.5px var(--text-primary);
+}
+
+.color-square-box--draft::after {
+  content: '';
+  position: absolute;
+  top: 2.5px;
+  right: 2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
 .row-square-cell--col-selected .color-square-box {
   box-shadow: 0 0 0 1.5px var(--primary);
-  transform: scale(1.03);
 }
 
-.color-square-box:hover {
-  transform: scale(1.06);
+/* ============================================================================
+   주간 상태 일괄 [반영] 액션 바 (그리드 바로 아래 배치)
+   ============================================================================ */
+.apply-draft-bar {
+  flex-shrink: 0;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-header);
+  border: 1px solid var(--border-default);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.color-square-box:active {
-  transform: scale(0.95);
+.apply-draft-bar--dirty {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.apply-draft-info {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.apply-draft-info--dirty {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.apply-draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+   요일 칸 클릭 시 색상이 주르륵 펼쳐지는 플로팅 팔레트 (Color Fan-out Strip)
+   ============================================================================ */
+@keyframes fanoutStripIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fanoutItemCascade {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px) scale(0.68);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.color-fanout-popover {
+  position: fixed;
+  z-index: 85;
+  background: var(--card-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  padding: 6px 7px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  animation: fanoutStripIn 0.14s ease-out;
+}
+
+.color-fanout-caret {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: var(--card-bg);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.color-fanout-caret--top {
+  top: -5px;
+  border-left: 1px solid var(--border-strong);
+  border-top: 1px solid var(--border-strong);
+}
+
+.color-fanout-caret--bottom {
+  bottom: -5px;
+  border-right: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.fanout-swatch-btn {
+  width: 42px;
+  padding: 4px 2px 3px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  animation: fanoutItemCascade 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+  transition: background-color 0.12s ease, transform 0.1s ease;
+}
+
+.fanout-swatch-btn:hover {
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+
+.fanout-swatch-btn--selected {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.fanout-swatch-color {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fanout-swatch-color--empty {
+  background: var(--square-empty);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+
+.fanout-swatch-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 /* Bottom Color Legend & Layer Filter Bar */

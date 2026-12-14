@@ -376,3 +376,91 @@ export function hexToSoftTint(hex: string, alpha = 0.14): string {
   const b = parseInt(clean.slice(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+
+export function makeDraftCellKey(memberId: string, dateKey: string): string {
+  return `${memberId}::${dateKey}`;
+}
+
+export function getSavedCellPrimaryLayerId(
+  schedules: ScheduleItem[],
+  memberId: string,
+  dateKey: string
+): string | null {
+  const found = schedules.find(
+    (s) => s.memberId === memberId && isScheduleActiveOnDate(s, dateKey)
+  );
+  return found ? found.layerId : null;
+}
+
+/**
+ * 주간 임시 선택(draftMap)을 기존 schedules 배열에 일괄 반영합니다.
+ * 연속 일정(endDate) 중 특정 요일만 변경해도 앞·뒤 날짜는 보존되도록 분할 처리합니다.
+ */
+export function applyDraftStatusMapToSchedules(params: {
+  schedules: ScheduleItem[];
+  draftMap: Record<string, string | null>;
+  layers: ScheduleLayer[];
+  actorId: string;
+}): ScheduleItem[] {
+  const { schedules, draftMap, layers, actorId } = params;
+  const entries = Object.entries(draftMap);
+  if (entries.length === 0) return schedules;
+
+  const layerMap = new Map(layers.map((l) => [l.id, l]));
+  let working = [...schedules];
+
+  for (const [cellKey, targetLayerId] of entries) {
+    const sepIdx = cellKey.indexOf('::');
+    if (sepIdx === -1) continue;
+    const memberId = cellKey.slice(0, sepIdx);
+    const targetDate = cellKey.slice(sepIdx + 2);
+
+    const nextWorking: ScheduleItem[] = [];
+
+    for (const item of working) {
+      if (item.memberId !== memberId || !isScheduleActiveOnDate(item, targetDate)) {
+        nextWorking.push(item);
+        continue;
+      }
+
+      // 연속 일정 분할 보존
+      if (item.endDate && item.endDate > item.date) {
+        if (item.date < targetDate) {
+          const prevDay = addDays(targetDate, -1);
+          nextWorking.push({
+            ...item,
+            id: `${item.id}-L-${targetDate}`,
+            endDate: prevDay > item.date ? prevDay : undefined,
+          });
+        }
+        if (item.endDate > targetDate) {
+          const nextDay = addDays(targetDate, 1);
+          nextWorking.push({
+            ...item,
+            id: `${item.id}-R-${targetDate}`,
+            date: nextDay,
+            endDate: item.endDate > nextDay ? item.endDate : undefined,
+          });
+        }
+      }
+      // 단일 일자 항목은 제거 후 아래에서 새 상태로 교체
+    }
+
+    if (targetLayerId !== null) {
+      const layer = layerMap.get(targetLayerId);
+      nextWorking.push({
+        id: `sch-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        memberId,
+        date: targetDate,
+        layerId: targetLayerId,
+        title: layer?.name ?? '일정',
+        createdBy: actorId,
+      });
+    }
+
+    working = nextWorking;
+  }
+
+  return working;
+}
+

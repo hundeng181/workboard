@@ -1,7 +1,7 @@
 import type { BoardDatabaseSnapshot, ThemeMode } from '../types/board';
 import { createInitialSeedSnapshot } from './mockSeed';
 
-const DB_STORAGE_KEY = 'compact_workboard_snapshot_v3';
+const DB_STORAGE_KEY = 'compact_workboard_snapshot_v4';
 const THEME_STORAGE_KEY = 'compact_workboard_theme_v1';
 
 export function loadThemeMode(): ThemeMode {
