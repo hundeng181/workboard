@@ -84,10 +84,10 @@ export function App() {
     {}
   );
 
-  // 이번 주 일정 초기화 커스텀 확인 팝업 상태 ('me': 본인 초기화 / 'all': 관리자 전 인원 초기화)
+  // 초기화 확인 팝업 상태 ('me': 본인 이번주 / 'all': 전인원 이번주 / 'seed': 설정 전체 초기화)
   const [resetConfirmState, setResetConfirmState] = useState<{
     open: boolean;
-    target: 'me' | 'all';
+    target: 'me' | 'all' | 'seed';
   }>({ open: false, target: 'me' });
 
   const [pollCreateState, setPollCreateState] = useState<{
@@ -211,12 +211,21 @@ export function App() {
   }, [activeMembers, todayAvailability]);
 
   const resolvedGameConfig: GameConfig = useMemo(() => {
+    const totalCount = Math.max(2, activeMembers.length);
     if (db.gameConfig && db.gameConfig.participantIds.length > 0) {
-      return db.gameConfig;
+      return {
+        participantIds: db.gameConfig.participantIds,
+        maxParticipants:
+          typeof db.gameConfig.maxParticipants === 'number' &&
+          db.gameConfig.maxParticipants >= 2
+            ? Math.min(db.gameConfig.maxParticipants, totalCount)
+            : totalCount,
+        winnerCount: db.gameConfig.winnerCount || 1,
+      };
     }
     return {
       participantIds: activeMembers.map((m) => m.id),
-      weights: Object.fromEntries(activeMembers.map((m) => [m.id, 10])),
+      maxParticipants: totalCount,
       winnerCount: 1,
     };
   }, [db.gameConfig, activeMembers]);
@@ -260,6 +269,8 @@ export function App() {
   }
 
   const isOwnerAdmin = canManageMembers(currentUser);
+  const isAdminOrManager =
+    currentUser.role === 'owner' || currentUser.role === 'sub_admin';
   const canEditAllRows = canEditSchedules(currentUser);
   const canResetAllWeek = isOwnerAdmin || canEditAllRows;
 
@@ -322,15 +333,15 @@ export function App() {
     pushToast('반영 전 선택한 변경을 취소했습니다.');
   };
 
-  // [기간반영] 바: 장기파견·연속휴가 등 시작일~종료일 기간 일괄 반영
+  // [기간설정] 반영: 개인 본인 기본, 타인 이름 선택은 관리자/매니저만 허용
   const handleApplyPeriodRange = (
     memberId: string,
     startDate: string,
     endDate: string,
     layerId: string | null
   ) => {
-    if (!canEditAllRows && memberId !== currentUser.id) {
-      pushToast('본인 일정만 기간반영할 수 있습니다.');
+    if (!isAdminOrManager && memberId !== currentUser.id) {
+      pushToast('다른 멤버의 기간설정은 관리자/매니저만 가능합니다.');
       return;
     }
 
@@ -383,8 +394,18 @@ export function App() {
     pushToast(`${targetLabel} · ${startDate.slice(5)}~${endDate.slice(5)} (${layerLabel}) 기간반영 완료`);
   };
 
-  // 확인 팝업에서 [확인] 클릭 시 이번 주 일정 초기화 실행
-  const handleConfirmResetWeek = () => {
+  // 확인 팝업에서 [확인] 클릭 시 초기화 실행
+  const handleConfirmResetAction = () => {
+    if (resetConfirmState.target === 'seed') {
+      const reset = resetBoardDatabaseToSeed();
+      setDb(reset);
+      setDraftStatusMap({});
+      setVisibleLayerIds(new Set(reset.layers.map((l) => l.id)));
+      setResetConfirmState({ open: false, target: 'me' });
+      pushToast('전체 보드 데이터가 초기 상태로 리셋되었습니다.');
+      return;
+    }
+
     if (weekCols.length === 0) {
       setResetConfirmState({ open: false, target: 'me' });
       return;
@@ -586,7 +607,7 @@ export function App() {
           onLogout={handleLogout}
         />
 
-        {/* 탭 1: 메인 일정 (초밀착 행 + 기간반영 바 + 취소/초기화/반영 액션 바 + 범례) */}
+        {/* 탭 1: 메인 일정 (초밀착 행 + 1줄 통합 [기간설정 | 취소·초기화·반영] 바 + 범례) */}
         {activeTab === 'schedule' && (
           <>
             <WeeklyMatrixGrid
@@ -597,6 +618,7 @@ export function App() {
               members={db.members}
               currentUserId={currentUser.id}
               canEditAllRows={canEditAllRows}
+              canSelectOtherMemberForPeriod={isAdminOrManager}
               canResetAllWeek={canResetAllWeek}
               layers={db.layers}
               visibleLayerIds={visibleLayerIds}
@@ -665,9 +687,10 @@ export function App() {
           />
         )}
 
-        {/* 탭 3: 게임 (사다리 복불복 + 돌림판 + 일반참석자 비노출 관리자 대시보드) */}
+        {/* 탭 3: 게임 (누구나 참석자 체크 + 관리자 최대 참석자 지정 + 카톡 공유) */}
         {activeTab === 'games' && (
           <GamesTabView
+            boardName={db.settings.boardName}
             members={db.members}
             availableTodayMemberIds={availableTodayMemberIds}
             gameConfig={resolvedGameConfig}
@@ -718,13 +741,9 @@ export function App() {
                 );
               }
             }}
-            onResetToSeed={() => {
-              const reset = resetBoardDatabaseToSeed();
-              setDb(reset);
-              setDraftStatusMap({});
-              setVisibleLayerIds(new Set(reset.layers.map((l) => l.id)));
-              pushToast('초기 데이터로 리셋됨');
-            }}
+            onResetToSeed={() =>
+              setResetConfirmState({ open: true, target: 'seed' })
+            }
             onNotify={pushToast}
           />
         )}
@@ -734,24 +753,30 @@ export function App() {
       {resetConfirmState.open && (
         <ConfirmDialog
           title={
-            resetConfirmState.target === 'all'
-              ? '전 인원 이번 주 일정 초기화'
-              : '이번 주 일정 초기화'
+            resetConfirmState.target === 'seed'
+              ? '보드 전체 데이터 초기화'
+              : resetConfirmState.target === 'all'
+                ? '전 인원 이번 주 일정 초기화'
+                : '이번 주 일정 초기화'
           }
           message={
-            resetConfirmState.target === 'all'
-              ? `이번 주(${weekRangeLabel}) 전 인원의 일정이 초기화됩니다.`
-              : `이번 주(${weekRangeLabel}) 일정이 초기화됩니다.`
+            resetConfirmState.target === 'seed'
+              ? '설정한 색상·멤버·일정·종합 데이터가 모두 초기 상태로 초기화됩니다.'
+              : resetConfirmState.target === 'all'
+                ? `이번 주(${weekRangeLabel}) 전 인원의 일정이 초기화됩니다.`
+                : `이번 주(${weekRangeLabel}) 일정이 초기화됩니다.`
           }
           subMessage={
-            resetConfirmState.target === 'all'
-              ? '관리자 권한으로 이번 주 전체 일정을 원상태로 되돌리시겠습니까?'
-              : '이번 주에 반영했던 내 일정을 원상태로 되돌리시겠습니까?'
+            resetConfirmState.target === 'seed'
+              ? '백업 없이 진행하면 기존 설정이 사라집니다. 정말 초기화할까요?'
+              : resetConfirmState.target === 'all'
+                ? '관리자 권한으로 이번 주 전체 일정을 원상태로 되돌리시겠습니까?'
+                : '이번 주에 반영했던 내 일정을 원상태로 되돌리시겠습니까?'
           }
           confirmLabel="확인"
           cancelLabel="취소"
           variant="danger"
-          onConfirm={handleConfirmResetWeek}
+          onConfirm={handleConfirmResetAction}
           onCancel={() => setResetConfirmState({ open: false, target: 'me' })}
         />
       )}

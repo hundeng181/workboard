@@ -770,52 +770,94 @@ button {
   box-shadow: 0 0 0 1.5px #dc2626;
 }
 
-/* 캘린더와 반영 버튼 사이: 장기파견·연속일정 [기간반영] 컴팩트 바 */
-.period-apply-box {
+/* 1줄 통합 액션 바: 왼쪽 [기간설정] | 오른쪽 [취소 · 초기화 · 전체초기화 · 반영] */
+.apply-draft-bar {
   flex-shrink: 0;
-  margin-top: 5px;
+  margin-top: 6px;
   padding: 5px 7px;
   border-radius: var(--radius-md);
-  background: var(--card-bg);
+  background: var(--bg-header);
   border: 1px solid var(--border-default);
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.period-apply-row {
+.apply-draft-bar--dirty {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.apply-left-slot {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
+}
+
+.apply-right-btns {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 4px;
   min-width: 0;
 }
 
-.period-apply-badge {
-  height: 22px;
+.bar-compact-btn {
+  height: 25px;
   padding: 0 6px;
-  border-radius: var(--radius-xs);
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  color: var(--primary);
   font-size: 10.5px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
   gap: 3px;
+}
+
+/* 장기 기간설정 대시보드 맞춤 모달 카드 */
+.period-dialog-card {
+  max-width: 320px;
+}
+
+.period-modal-body {
+  padding: 11px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.period-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.period-field-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.period-field-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
   white-space: nowrap;
-  flex-shrink: 0;
+}
+
+.period-dates-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .period-date-input {
   flex: 1;
   min-width: 0;
-  height: 23px;
-  padding: 0 5px;
+  height: 26px;
+  padding: 0 6px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
   color: var(--text-primary);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   outline: none;
@@ -828,27 +870,27 @@ button {
 .period-date-input::-webkit-calendar-picker-indicator {
   margin: 0;
   padding: 0;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   cursor: pointer;
-  opacity: 0.72;
+  opacity: 0.75;
 }
 
 .period-tilde {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--text-muted);
   flex-shrink: 0;
 }
 
 .period-select {
-  height: 24px;
-  padding: 0 5px;
+  height: 26px;
+  padding: 0 7px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
   color: var(--text-primary);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   outline: none;
   min-width: 0;
@@ -858,40 +900,69 @@ button {
   border-color: var(--primary);
 }
 
-.period-select--grow {
-  flex: 1;
-  border: none;
-  background: transparent;
-  padding: 0 2px;
-  height: 22px;
-}
-
 .period-me-chip {
-  height: 24px;
-  padding: 0 7px;
+  flex: 1;
+  height: 26px;
+  padding: 0 8px;
   border-radius: var(--radius-xs);
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
-  color: var(--text-secondary);
-  font-size: 11px;
+  color: var(--text-primary);
+  font-size: 11.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
-.period-status-wrap {
-  flex: 1;
-  min-width: 0;
-  height: 24px;
-  padding: 0 5px;
+.period-quick-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.period-quick-btn {
+  height: 22px;
+  padding: 0 4px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-default);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.period-quick-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.period-layer-chips {
   display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.period-layer-chip {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.period-layer-chip--active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .period-status-dot {
@@ -902,30 +973,9 @@ button {
   flex-shrink: 0;
 }
 
-/* 주간 상태 버튼 전용 액션 바: [취소] [초기화] [전체 초기화] | [반영] */
-.apply-draft-bar {
-  flex-shrink: 0;
-  margin-top: 5px;
-  padding: 5px 7px;
-  border-radius: var(--radius-md);
-  background: var(--bg-header);
-  border: 1px solid var(--border-default);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-}
-
-.apply-draft-bar--dirty {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-
-.apply-left-btns {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
+.period-status-dot--clear {
+  background: var(--square-empty);
+  border: 1px dashed var(--border-strong);
 }
 
 /* 드래그 중 실시간 선택 범위 표시 플로팅 배지 */
@@ -993,6 +1043,9 @@ button {
 
 .color-fanout-swatches-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(324px, calc(100vw - 28px));
   align-items: center;
   gap: 3px;
 }
@@ -1076,10 +1129,17 @@ button {
   background: var(--bg-header);
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 5px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.legend-filter-bar > .legend-chip:first-child {
+  margin-left: auto;
+}
+
+.legend-filter-bar > .legend-chip:last-child {
+  margin-right: auto;
 }
 
 .legend-filter-bar::-webkit-scrollbar {
@@ -2104,6 +2164,12 @@ button {
   filter: drop-shadow(0 4px 12px rgba(26, 34, 20, 0.14));
 }
 
+.game-result-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .game-winner-banner {
   padding: 8px 10px;
   border-radius: var(--radius-sm);
@@ -2121,28 +2187,44 @@ button {
   font-weight: 700;
 }
 
+.game-share-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .game-action-footer {
   padding-top: 2px;
 }
 
-/* 관리자 전용 대시보드 (일반 참석자에게는 비노출) */
-.game-admin-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.game-admin-banner {
+/* 관리자 전용: 최대 참석자 수만 지정하는 슬림 카드 */
+.game-admin-max-card {
   padding: 7px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--warning-soft);
   border: 1px solid var(--warning-border);
-  color: var(--warning);
-  font-size: 11px;
-  font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.game-admin-max-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* 누구나 체크할 수 있는 참석자 체크 카드 */
+.game-attendee-card {
+  padding: 9px 10px;
+  gap: 7px;
+  flex-shrink: 0;
 }
 
 .game-admin-sec-head {
@@ -2161,7 +2243,7 @@ button {
 
 .game-member-toggle {
   height: 25px;
-  padding: 0 8px;
+  padding: 0 8px 0 6px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-default);
   background: var(--bg-subtle);
@@ -2170,8 +2252,9 @@ button {
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .game-member-toggle--on {
@@ -2181,40 +2264,22 @@ button {
   font-weight: 700;
 }
 
-.game-weights-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.game-weight-row {
-  display: grid;
-  grid-template-columns: 54px 1fr 44px;
+.game-check-box {
+  width: 13px;
+  height: 13px;
+  border-radius: 3.5px;
+  border: 1px solid var(--border-strong);
+  background: var(--card-bg);
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.game-weight-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.game-weight-slider {
-  width: 100%;
-  accent-color: var(--primary);
-  cursor: pointer;
-}
-
-.game-weight-pct {
-  text-align: right;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
+.game-member-toggle--on .game-check-box {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
 }
 
 /* ============================================================================

@@ -440,7 +440,7 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
     },
     gameConfig: {
       participantIds: members.map((m) => m.id),
-      weights: Object.fromEntries(members.map((m) => [m.id, 10])),
+      maxParticipants: members.length,
       winnerCount: 1,
     },
   };

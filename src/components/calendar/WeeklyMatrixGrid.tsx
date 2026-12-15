@@ -68,6 +68,7 @@ interface WeeklyMatrixGridProps {
   members: Member[];
   currentUserId: string;
   canEditAllRows: boolean;
+  canSelectOtherMemberForPeriod: boolean; // 관리자/매니저만 타인 이름 선택 가능 (일반 개인은 본인만)
   canResetAllWeek: boolean;
   layers: ScheduleLayer[];
   visibleLayerIds: Set<string>;
@@ -103,6 +104,7 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
   members,
   currentUserId,
   canEditAllRows,
+  canSelectOtherMemberForPeriod,
   canResetAllWeek,
   layers,
   visibleLayerIds,
@@ -125,19 +127,20 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
   const [rangeSelection, setRangeSelection] = useState<RangeSelectionState | null>(
     null
   );
+  const [isPeriodModalOpen, setIsPeriodModalOpen] = useState<boolean>(false);
 
   const sortedLayers = layers.slice().sort((a, b) => a.sortOrder - b.sortOrder);
-  const defaultDispatchLayer =
+  const preferredPeriodLayer =
     sortedLayers.find((l) => l.id === 'layer-dispatch' || l.name.includes('파견')) ??
     sortedLayers[0];
 
   const [periodMemberId, setPeriodMemberId] = useState<string>(currentUserId);
   const [periodStart, setPeriodStart] = useState<string>(() => getTodayDateKey());
   const [periodEnd, setPeriodEnd] = useState<string>(() =>
-    addDays(getTodayDateKey(), 13)
+    addDays(getTodayDateKey(), 6)
   );
   const [periodLayerId, setPeriodLayerId] = useState<string>(
-    () => defaultDispatchLayer?.id ?? ''
+    () => preferredPeriodLayer?.id ?? '__CLEAR__'
   );
 
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -151,6 +154,8 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     .filter((m) => m.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
+  const currentUserObj = activeMembers.find((m) => m.id === currentUserId);
+
   const isRowEditable = useCallback(
     (rowMemberId: string): boolean => {
       if (canEditAllRows) return true;
@@ -159,7 +164,15 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     [canEditAllRows, currentUserId]
   );
 
-  // 주간 또는 사용자 변경 시 팝오버·범위·기간대상 초기화
+  // 사용자가 커스텀 레이어를 수정/삭제했을 때 선택된 기간 상태 ID 유효성 동기화
+  useEffect(() => {
+    if (periodLayerId === '__CLEAR__') return;
+    if (!layers.some((l) => l.id === periodLayerId)) {
+      setPeriodLayerId(preferredPeriodLayer?.id ?? '__CLEAR__');
+    }
+  }, [layers, periodLayerId, preferredPeriodLayer]);
+
+  // 주간 또는 사용자 변경 시 팝오버·범위·기간대상(본인 기본) 초기화
   useEffect(() => {
     if (selectedColKey && !weekCols.some((c) => c.dateKey === selectedColKey)) {
       setSelectedColKey(null);
@@ -167,7 +180,7 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     setFanout(null);
     setRangeSelection(null);
     setPeriodMemberId(currentUserId);
-  }, [weekCols, currentUserId]);
+  }, [weekCols, currentUserId, selectedColKey]);
 
   // 바깥 영역 터치 시 펼쳐진 팔레트 및 범위 선택 닫기
   useEffect(() => {
@@ -199,8 +212,10 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
         document.documentElement.getBoundingClientRect();
 
       const itemCount = sortedLayers.length + 1;
-      const estWidth = itemCount * 41 + 14;
-      const estHeight = hasRangeCaption ? 78 : 56;
+      const maxPopoverWidth = Math.min(336, window.innerWidth - 16);
+      const estWidth = Math.min(maxPopoverWidth, itemCount * 40 + 14);
+      const rowsNeeded = Math.max(1, Math.ceil(itemCount / 8));
+      const estHeight = (hasRangeCaption ? 26 : 4) + rowsNeeded * 52;
 
       const centerX = (anchorLeft + anchorRight) / 2;
       const minLeft = Math.max(8, shellRect.left + 8);
@@ -243,7 +258,6 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
         return;
       }
 
-      // 롱프레스 활성화된 상태: 가로 좌표(clientX)로 가장 가까운 요일 열(0~6) 계산
       if (session.colRects.length === 0) return;
       let bestIdx = session.endIdx;
       let bestDist = Infinity;
@@ -290,7 +304,6 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
 
       if (!session.activated) return;
 
-      // 직후 발생하는 합성 click 이벤트가 팔레트를 다시 닫지 않도록 차단
       suppressClickRef.current = true;
       window.setTimeout(() => {
         suppressClickRef.current = false;
@@ -357,7 +370,6 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     };
   }, [weekCols, computeFanoutPlacement]);
 
-  // 칸을 꾹 누르기 시작할 때 롱프레스 타이머 가동
   const handleSquarePointerDown = (
     rowMemberId: string,
     colIdx: number,
@@ -423,7 +435,6 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     };
   };
 
-  // 일반 짧은 탭(클릭): 단일 요일 색상 팔레트 열기
   const handleSquareClick = (
     rowMemberId: string,
     rowName: string,
@@ -602,7 +613,6 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     );
   };
 
-  // 현재 열려 있는 팔레트의 기준 layerId 계산 (단일 선택이거나 범위 전체가 동일 상태일 때 체크 표시)
   const activePickerCurrentLayerId: string | null | undefined = (() => {
     if (!fanout || fanout.dateKeys.length === 0) return undefined;
     const resolveForDate = (dk: string): string | null => {
@@ -617,7 +627,6 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     return allSame ? firstVal : undefined;
   })();
 
-  // 드래그 중 HUD 텍스트 계산
   const dragHudLabel = (() => {
     if (!rangeSelection || !rangeSelection.isDragging) return null;
     const minI = Math.min(rangeSelection.startIdx, rangeSelection.endIdx);
@@ -631,6 +640,32 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     }
     return `${first.dayName} ${first.date.getDate()} ~ ${last.dayName} ${last.date.getDate()} (${days}일 연속)`;
   })();
+
+  const handleOpenPeriodModal = () => {
+    setFanout(null);
+    setRangeSelection(null);
+    // 기간설정은 기본적으로 개인(본인) 기준으로 열림
+    setPeriodMemberId(currentUserId);
+    setIsPeriodModalOpen(true);
+  };
+
+  const handleSubmitPeriodModal = () => {
+    if (!periodStart || !periodEnd) {
+      onNotify('시작일과 종료일을 선택해 주세요.');
+      return;
+    }
+    if (periodEnd < periodStart) {
+      onNotify('종료일은 시작일 이후여야 합니다.');
+      return;
+    }
+    // 일반 개인은 무조건 본인 ID만 적용, 관리자/매니저만 선택한 대상 적용
+    const targetMemberId = canSelectOtherMemberForPeriod
+      ? periodMemberId
+      : currentUserId;
+    const resolvedLayer = periodLayerId === '__CLEAR__' ? null : periodLayerId;
+    onApplyPeriodRange(targetMemberId, periodStart, periodEnd, resolvedLayer);
+    setIsPeriodModalOpen(false);
+  };
 
   return (
     <section
@@ -679,7 +714,7 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
         </span>
       </div>
 
-      {/* 초밀착(~1mm 간격) 1.5배 수직 네모칸 그리드 + 하단 [반영] 바 */}
+      {/* 초밀착(~1mm 간격) 1.5배 수직 네모칸 그리드 + 하단 1줄 통합 액션 바 */}
       <div className="row-matrix-container">
         <div className="weekday-header-strip">
           <div />
@@ -744,137 +779,45 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
           })}
         </div>
 
-        {/* 캘린더와 반영 버튼 사이: 장기파견·연속일정 기간반영 바 */}
-        <div className="period-apply-box" aria-label="장기파견 및 기간반영">
-          <div className="period-apply-row">
-            <span className="period-apply-badge">
-              <CalendarRange size={11} />
-              <span>기간반영</span>
-            </span>
-
-            <input
-              id="period-start-date"
-              type="date"
-              className="period-date-input"
-              value={periodStart}
-              onChange={(e) => {
-                const nextStart = e.target.value;
-                setPeriodStart(nextStart);
-                if (periodEnd < nextStart) setPeriodEnd(nextStart);
-              }}
-              aria-label="기간 시작일"
-            />
-            <span className="period-tilde">~</span>
-            <input
-              id="period-end-date"
-              type="date"
-              className="period-date-input"
-              min={periodStart}
-              value={periodEnd}
-              onChange={(e) => setPeriodEnd(e.target.value)}
-              aria-label="기간 종료일"
-            />
-          </div>
-
-          <div className="period-apply-row">
-            {canEditAllRows ? (
-              <select
-                id="period-member-select"
-                className="period-select"
-                value={periodMemberId}
-                onChange={(e) => setPeriodMemberId(e.target.value)}
-                aria-label="기간반영 대상"
-              >
-                {activeMembers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.id === currentUserId ? `${m.name} (나)` : m.name}
-                  </option>
-                ))}
-                {showCommonRow && <option value={COMMON_ROW_ID}>공통</option>}
-              </select>
-            ) : (
-              <span className="period-me-chip">
-                {activeMembers.find((m) => m.id === currentUserId)?.name ?? '본인'}
-              </span>
-            )}
-
-            <div className="period-status-wrap">
-              <span
-                className="period-status-dot"
-                style={{
-                  backgroundColor:
-                    periodLayerId === '__CLEAR__'
-                      ? 'var(--square-empty)'
-                      : layerMap.get(periodLayerId)?.colorHex ?? 'var(--primary)',
-                }}
-              />
-              <select
-                id="period-layer-select"
-                className="period-select period-select--grow"
-                value={periodLayerId}
-                onChange={(e) => setPeriodLayerId(e.target.value)}
-                aria-label="기간반영 상태 선택"
-              >
-                {sortedLayers.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-                <option value="__CLEAR__">비움 (일정 해제)</option>
-              </select>
-            </div>
-
-            <button
-              id="btn-apply-period"
-              type="button"
-              className="btn btn-primary btn-xs"
-              onClick={() => {
-                if (!periodStart || !periodEnd) {
-                  onNotify('시작일과 종료일을 선택해 주세요.');
-                  return;
-                }
-                if (periodEnd < periodStart) {
-                  onNotify('종료일은 시작일 이후여야 합니다.');
-                  return;
-                }
-                const targetId = canEditAllRows ? periodMemberId : currentUserId;
-                const resolvedLayer =
-                  periodLayerId === '__CLEAR__' ? null : periodLayerId;
-                setFanout(null);
-                setRangeSelection(null);
-                onApplyPeriodRange(targetId, periodStart, periodEnd, resolvedLayer);
-              }}
-            >
-              <span>기간반영</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 설명 텍스트를 제거한 버튼 전용 액션 바: [취소] [초기화] [전체 초기화(일반 비활성)] | [반영] */}
+        {/* 1줄 통합 액션 바: 왼쪽 [장기 기간설정] | 오른쪽 [취소 · 초기화 · 전체초기화 · 반영] */}
         <div
           className={`apply-draft-bar ${draftCount > 0 ? 'apply-draft-bar--dirty' : ''}`}
         >
-          <div className="apply-left-btns">
+          <div className="apply-left-slot">
+            <button
+              id="btn-open-period-modal"
+              type="button"
+              className={`btn btn-xs bar-compact-btn ${
+                isPeriodModalOpen ? 'btn-primary' : 'btn-secondary'
+              }`}
+              onClick={handleOpenPeriodModal}
+              title="장기파견·연속휴가 등 기간 지정 반영"
+            >
+              <CalendarRange size={11} />
+              <span>기간설정</span>
+            </button>
+          </div>
+
+          <div className="apply-right-btns">
             <button
               id="btn-discard-draft"
               type="button"
-              className="btn btn-secondary btn-xs"
+              className="btn btn-secondary btn-xs bar-compact-btn"
               disabled={draftCount === 0}
               onClick={() => {
                 setFanout(null);
                 setRangeSelection(null);
                 onDiscardDrafts();
               }}
-              title="반영 전 임시 선택한 변경 취소"
+              title="반영 전 선택한 변경 취소"
             >
-              <X size={11} />
               <span>취소</span>
             </button>
 
             <button
               id="btn-reset-my-week"
               type="button"
-              className="btn btn-secondary btn-xs"
+              className="btn btn-secondary btn-xs bar-compact-btn"
               onClick={() => {
                 setFanout(null);
                 setRangeSelection(null);
@@ -882,14 +825,14 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
               }}
               title="이번 주 내 일정 초기화"
             >
-              <RotateCcw size={11} />
+              <RotateCcw size={10} />
               <span>초기화</span>
             </button>
 
             <button
               id="btn-reset-all-week"
               type="button"
-              className="btn btn-danger btn-xs"
+              className="btn btn-danger btn-xs bar-compact-btn"
               disabled={!canResetAllWeek}
               onClick={() => {
                 if (!canResetAllWeek) return;
@@ -899,31 +842,201 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
               }}
               title={
                 canResetAllWeek
-                  ? '이번 주 전 인원 일정 초기화 (관리자 전용)'
+                  ? '이번 주 전 인원 일정 초기화 (관리자/매니저)'
                   : '관리자 전용 기능입니다'
               }
             >
-              <Users size={11} />
-              <span>전체 초기화</span>
+              <Users size={10} />
+              <span>전체초기화</span>
+            </button>
+
+            <button
+              id="btn-apply-draft"
+              type="button"
+              className="btn btn-primary btn-xs bar-compact-btn"
+              disabled={draftCount === 0}
+              onClick={() => {
+                setFanout(null);
+                setRangeSelection(null);
+                onApplyDrafts();
+              }}
+            >
+              <Check size={11} />
+              <span>{draftCount > 0 ? `반영(${draftCount})` : '반영'}</span>
             </button>
           </div>
-
-          <button
-            id="btn-apply-draft"
-            type="button"
-            className="btn btn-primary btn-xs"
-            disabled={draftCount === 0}
-            onClick={() => {
-              setFanout(null);
-              setRangeSelection(null);
-              onApplyDrafts();
-            }}
-          >
-            <Check size={12} />
-            <span>{draftCount > 0 ? `반영 (${draftCount})` : '반영'}</span>
-          </button>
         </div>
       </div>
+
+      {/* 장기 기간설정 대시보드 맞춤 팝업 (개인 기본 · 관리자/매니저만 타인 선택 가능) */}
+      {isPeriodModalOpen && (
+        <div
+          className="confirm-backdrop"
+          onClick={() => setIsPeriodModalOpen(false)}
+        >
+          <div
+            className="confirm-dialog-card period-dialog-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="period-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="confirm-dialog-head" style={{ justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <span className="confirm-dialog-icon confirm-dialog-icon--primary">
+                  <CalendarRange size={14} />
+                </span>
+                <h3 id="period-modal-title" className="confirm-dialog-title">
+                  장기 기간설정 반영
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                onClick={() => setIsPeriodModalOpen(false)}
+                aria-label="닫기"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            <div className="period-modal-body">
+              {/* 대상자: 일반 사용자는 본인 고정(선택 불가), 관리자/매니저만 타인 이름 선택 가능 */}
+              <div className="period-field-row">
+                <span className="period-field-label">대상</span>
+                {canSelectOtherMemberForPeriod ? (
+                  <select
+                    id="period-member-select"
+                    className="period-select"
+                    style={{ flex: 1 }}
+                    value={periodMemberId}
+                    onChange={(e) => setPeriodMemberId(e.target.value)}
+                    aria-label="기간설정 대상 인원"
+                  >
+                    {activeMembers.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.id === currentUserId ? `${m.name} (본인)` : m.name}
+                      </option>
+                    ))}
+                    {showCommonRow && <option value={COMMON_ROW_ID}>공통</option>}
+                  </select>
+                ) : (
+                  <span id="period-self-only-label" className="period-me-chip">
+                    {currentUserObj?.name ?? '본인'} (본인 일정)
+                  </span>
+                )}
+              </div>
+
+              {/* 시작일 ~ 종료일 */}
+              <div className="period-field-col">
+                <div className="period-dates-inline">
+                  <input
+                    id="period-start-date"
+                    type="date"
+                    className="period-date-input"
+                    value={periodStart}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      setPeriodStart(nextStart);
+                      if (periodEnd < nextStart) setPeriodEnd(nextStart);
+                    }}
+                    aria-label="기간 시작일"
+                  />
+                  <span className="period-tilde">~</span>
+                  <input
+                    id="period-end-date"
+                    type="date"
+                    className="period-date-input"
+                    min={periodStart}
+                    value={periodEnd}
+                    onChange={(e) => setPeriodEnd(e.target.value)}
+                    aria-label="기간 종료일"
+                  />
+                </div>
+
+                {/* 빠른 기간 버튼 */}
+                <div className="period-quick-chips">
+                  {[
+                    { label: '3일', days: 2 },
+                    { label: '1주', days: 6 },
+                    { label: '2주', days: 13 },
+                    { label: '1개월', days: 29 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      className="period-quick-btn"
+                      onClick={() =>
+                        setPeriodEnd(addDays(periodStart || getTodayDateKey(), preset.days))
+                      }
+                    >
+                      +{preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 상태 색상 선택 (사용자가 설정한 커스텀 색상·항목 그대로 반영) */}
+              <div className="period-field-col">
+                <span className="period-field-label">상태 선택</span>
+                <div className="period-layer-chips">
+                  {sortedLayers.map((l) => {
+                    const selected = periodLayerId === l.id;
+                    return (
+                      <button
+                        key={l.id}
+                        id={`period-layer-chip-${l.id}`}
+                        type="button"
+                        onClick={() => setPeriodLayerId(l.id)}
+                        className={`period-layer-chip ${
+                          selected ? 'period-layer-chip--active' : ''
+                        }`}
+                      >
+                        <span
+                          className="period-status-dot"
+                          style={{ backgroundColor: l.colorHex }}
+                        />
+                        <span>{l.name}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    id="period-layer-chip-clear"
+                    type="button"
+                    onClick={() => setPeriodLayerId('__CLEAR__')}
+                    className={`period-layer-chip ${
+                      periodLayerId === '__CLEAR__' ? 'period-layer-chip--active' : ''
+                    }`}
+                  >
+                    <span className="period-status-dot period-status-dot--clear" />
+                    <span>해제</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="confirm-dialog-actions">
+              <button
+                id="btn-period-cancel"
+                type="button"
+                className="btn btn-secondary btn-xs"
+                onClick={() => setIsPeriodModalOpen(false)}
+              >
+                취소
+              </button>
+              <button
+                id="btn-apply-period"
+                type="button"
+                className="btn btn-primary btn-xs"
+                onClick={handleSubmitPeriodModal}
+              >
+                <Check size={12} />
+                <span>기간 반영</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 롱프레스 드래그 중 실시간 기간 배지 */}
       {rangeSelection && rangeSelection.isDragging && dragHudLabel && (
