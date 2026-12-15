@@ -723,8 +723,122 @@ export function App() {
               setDb((prev) => ({ ...prev, settings: nextSettings }))
             }
             onUpdateMembers={(nextMembers: Member[]) =>
-              setDb((prev) => ({ ...prev, members: nextMembers }))
+              setDb((prev) => {
+                const prevActiveCount = prev.members.filter((m) => m.isActive).length;
+                const nextActiveIds = nextMembers
+                  .filter((m) => m.isActive)
+                  .map((m) => m.id);
+                const prevIds = new Set(prev.members.map((m) => m.id));
+                const addedActiveIds = nextActiveIds.filter((id) => !prevIds.has(id));
+
+                let nextGameConfig = prev.gameConfig;
+                if (nextGameConfig && addedActiveIds.length > 0) {
+                  const wasFullMax =
+                    (nextGameConfig.maxParticipants || prevActiveCount) >=
+                    prevActiveCount;
+                  const nextMax = wasFullMax
+                    ? Math.max(2, nextActiveIds.length)
+                    : Math.min(nextGameConfig.maxParticipants, Math.max(2, nextActiveIds.length));
+                  const nextPartIds = wasFullMax
+                    ? [...nextGameConfig.participantIds, ...addedActiveIds].slice(
+                        0,
+                        nextMax
+                      )
+                    : nextGameConfig.participantIds.slice(0, nextMax);
+                  const nextWeights = { ...(nextGameConfig.weights ?? {}) };
+                  for (const id of addedActiveIds) {
+                    if (typeof nextWeights[id] !== 'number') nextWeights[id] = 10;
+                  }
+                  nextGameConfig = {
+                    ...nextGameConfig,
+                    maxParticipants: nextMax,
+                    participantIds: nextPartIds,
+                    weights: nextWeights,
+                  };
+                }
+
+                return {
+                  ...prev,
+                  members: nextMembers,
+                  gameConfig: nextGameConfig,
+                };
+              })
             }
+            onDeleteMember={(memberId: string) => {
+              if (!isOwnerAdmin || memberId === currentUser.id) return;
+              const target = db.members.find((m) => m.id === memberId);
+              if (!target || db.members.length <= 1) return;
+
+              setDb((prev) => {
+                const remainingMembers = prev.members
+                  .filter((m) => m.id !== memberId)
+                  .sort((a, b) => a.sortOrder - b.sortOrder)
+                  .map((m, idx) => ({ ...m, sortOrder: idx + 1 }));
+
+                const remainingSchedules = prev.schedules.filter(
+                  (s) => s.memberId !== memberId
+                );
+
+                const remainingPolls = prev.polls.map((poll) => {
+                  if (!Object.prototype.hasOwnProperty.call(poll.responses, memberId)) {
+                    return poll;
+                  }
+                  const nextResponses = { ...poll.responses };
+                  delete nextResponses[memberId];
+                  return { ...poll, responses: nextResponses };
+                });
+
+                let nextGameConfig = prev.gameConfig;
+                if (nextGameConfig) {
+                  const activeRemainIds = remainingMembers
+                    .filter((m) => m.isActive)
+                    .map((m) => m.id);
+                  const maxCap = Math.max(2, activeRemainIds.length);
+                  const nextMax = Math.max(
+                    2,
+                    Math.min(nextGameConfig.maxParticipants || maxCap, maxCap)
+                  );
+                  const filteredPart = nextGameConfig.participantIds.filter(
+                    (id) => id !== memberId && activeRemainIds.includes(id)
+                  );
+                  const nextPartIds =
+                    filteredPart.length >= 2
+                      ? filteredPart.slice(0, nextMax)
+                      : activeRemainIds.slice(0, nextMax);
+                  const nextWeights = { ...(nextGameConfig.weights ?? {}) };
+                  delete nextWeights[memberId];
+
+                  nextGameConfig = {
+                    participantIds: nextPartIds,
+                    maxParticipants: nextMax,
+                    weights: nextWeights,
+                    winnerCount: Math.max(
+                      1,
+                      Math.min(nextGameConfig.winnerCount || 1, Math.max(1, nextPartIds.length))
+                    ),
+                  };
+                }
+
+                return {
+                  ...prev,
+                  members: remainingMembers,
+                  schedules: remainingSchedules,
+                  polls: remainingPolls,
+                  gameConfig: nextGameConfig,
+                };
+              });
+
+              setDraftStatusMap((prev) => {
+                const next = { ...prev };
+                const prefix = `${memberId}::`;
+                for (const k of Object.keys(next)) {
+                  if (k.startsWith(prefix)) delete next[k];
+                }
+                return next;
+              });
+
+              pushToast(`「${target.name}」 멤버가 삭제되었습니다.`);
+            }}
             onUpdateLayers={(nextLayers: ScheduleLayer[]) =>
               setDb((prev) => ({ ...prev, layers: nextLayers }))
             }

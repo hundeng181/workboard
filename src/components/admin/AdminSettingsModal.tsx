@@ -19,6 +19,7 @@ import type {
   ThemeMode,
   UserRole,
 } from '../../types/board';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 
 interface AdminSettingsViewProps {
   snapshot: BoardDatabaseSnapshot;
@@ -28,6 +29,7 @@ interface AdminSettingsViewProps {
   onToggleTheme: () => void;
   onUpdateSettings: (next: BoardSettings) => void;
   onUpdateMembers: (next: Member[]) => void;
+  onDeleteMember: (memberId: string) => void;
   onUpdateLayers: (next: ScheduleLayer[]) => void;
   onUpdateTemplates: (next: PollTemplate[]) => void;
   onExportJson: () => void;
@@ -55,6 +57,7 @@ export const AdminSettingsModal: React.FC<AdminSettingsViewProps> = ({
   onToggleTheme,
   onUpdateSettings,
   onUpdateMembers,
+  onDeleteMember,
   onUpdateLayers,
   onUpdateTemplates,
   onExportJson,
@@ -64,6 +67,7 @@ export const AdminSettingsModal: React.FC<AdminSettingsViewProps> = ({
 }) => {
   const [section, setSection] = useState<'colors' | 'members' | 'general'>('colors');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingDeleteMember, setPendingDeleteMember] = useState<Member | null>(null);
 
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('member');
@@ -391,98 +395,128 @@ export const AdminSettingsModal: React.FC<AdminSettingsViewProps> = ({
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {sortedMembers.map((m, idx) => (
-              <div
-                key={m.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 6,
-                  padding: '6px 8px',
-                  border: '1px solid var(--border-default)',
-                  borderRadius: 'var(--radius-sm)',
-                  opacity: m.isActive ? 1 : 0.45,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  {canManageAll && (
-                    <div style={{ display: 'flex', gap: 2 }}>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-icon"
-                        disabled={idx === 0}
-                        onClick={() => moveMember(idx, -1)}
-                      >
-                        <ArrowUp size={11} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-icon"
-                        disabled={idx === sortedMembers.length - 1}
-                        onClick={() => moveMember(idx, 1)}
-                      >
-                        <ArrowDown size={11} />
-                      </button>
-                    </div>
-                  )}
-                  <input
-                    type="text"
-                    className="input-field"
-                    disabled={!canManageAll}
-                    style={{ width: 88, padding: '3px 6px', fontSize: 12 }}
-                    value={m.name}
-                    onChange={(e) =>
-                      onUpdateMembers(
-                        snapshot.members.map((item) =>
-                          item.id === m.id ? { ...item, name: e.target.value } : item
+            {sortedMembers.map((m, idx) => {
+              const isSelf = m.id === currentUser.id;
+              return (
+                <div
+                  key={m.id}
+                  data-member-setting-id={m.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 5,
+                    padding: '6px 7px',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: 'var(--radius-sm)',
+                    opacity: m.isActive ? 1 : 0.45,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                    {canManageAll && (
+                      <div style={{ display: 'flex', gap: 1, flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon"
+                          disabled={idx === 0}
+                          onClick={() => moveMember(idx, -1)}
+                          aria-label={`${m.name} 위로 이동`}
+                        >
+                          <ArrowUp size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon"
+                          disabled={idx === sortedMembers.length - 1}
+                          onClick={() => moveMember(idx, 1)}
+                          aria-label={`${m.name} 아래로 이동`}
+                        >
+                          <ArrowDown size={11} />
+                        </button>
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      className="input-field"
+                      disabled={!canManageAll}
+                      style={{ width: 80, padding: '3px 6px', fontSize: 12 }}
+                      value={m.name}
+                      onChange={(e) =>
+                        onUpdateMembers(
+                          snapshot.members.map((item) =>
+                            item.id === m.id ? { ...item, name: e.target.value } : item
+                          )
                         )
-                      )
-                    }
-                  />
-                </div>
+                      }
+                    />
+                  </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <select
-                    className="select-field"
-                    disabled={!canManageAll || m.id === currentUser.id}
-                    style={{ width: 84, padding: '3px 5px', fontSize: 11.5 }}
-                    value={m.role}
-                    onChange={(e) =>
-                      onUpdateMembers(
-                        snapshot.members.map((item) =>
-                          item.id === m.id
-                            ? { ...item, role: e.target.value as UserRole }
-                            : item
-                        )
-                      )
-                    }
-                  >
-                    <option value="owner">관리자</option>
-                    <option value="sub_admin">매니저</option>
-                    <option value="member">멤버</option>
-                  </select>
-
-                  {canManageAll && m.id !== currentUser.id && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-xs"
-                      onClick={() =>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                    <select
+                      className="select-field"
+                      disabled={!canManageAll || isSelf}
+                      style={{ width: 76, padding: '3px 4px', fontSize: 11.5 }}
+                      value={m.role}
+                      onChange={(e) =>
                         onUpdateMembers(
                           snapshot.members.map((item) =>
                             item.id === m.id
-                              ? { ...item, isActive: !item.isActive }
+                              ? { ...item, role: e.target.value as UserRole }
                               : item
                           )
                         )
                       }
                     >
-                      {m.isActive ? '숨김' : '표시'}
-                    </button>
-                  )}
+                      <option value="owner">관리자</option>
+                      <option value="sub_admin">매니저</option>
+                      <option value="member">멤버</option>
+                    </select>
+
+                    {canManageAll && !isSelf && (
+                      <button
+                        id={`btn-toggle-active-${m.id}`}
+                        type="button"
+                        className="btn btn-secondary btn-xs"
+                        style={{ padding: '3px 6px' }}
+                        onClick={() =>
+                          onUpdateMembers(
+                            snapshot.members.map((item) =>
+                              item.id === m.id
+                                ? { ...item, isActive: !item.isActive }
+                                : item
+                            )
+                          )
+                        }
+                      >
+                        {m.isActive ? '숨김' : '표시'}
+                      </button>
+                    )}
+
+                    {canManageAll && (
+                      <button
+                        id={`btn-delete-member-${m.id}`}
+                        type="button"
+                        className="btn btn-danger btn-xs"
+                        style={{ padding: '3px 6px' }}
+                        disabled={isSelf || snapshot.members.length <= 1}
+                        onClick={() => {
+                          if (isSelf || snapshot.members.length <= 1) return;
+                          setPendingDeleteMember(m);
+                        }}
+                        title={
+                          isSelf
+                            ? '현재 로그인된 본인 계정은 삭제할 수 없습니다'
+                            : `${m.name} 멤버 삭제`
+                        }
+                        aria-label={`${m.name} 멤버 삭제`}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -620,6 +654,23 @@ export const AdminSettingsModal: React.FC<AdminSettingsViewProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* 멤버 영구 삭제 확인 팝업 */}
+      {pendingDeleteMember && (
+        <ConfirmDialog
+          title="멤버 삭제"
+          message={`「${pendingDeleteMember.name}」 멤버를 삭제합니다.`}
+          subMessage="해당 멤버의 일정·종합 응답 기록도 함께 삭제됩니다. 계속하시겠습니까?"
+          confirmLabel="삭제"
+          cancelLabel="취소"
+          variant="danger"
+          onConfirm={() => {
+            onDeleteMember(pendingDeleteMember.id);
+            setPendingDeleteMember(null);
+          }}
+          onCancel={() => setPendingDeleteMember(null)}
+        />
       )}
     </section>
   );
