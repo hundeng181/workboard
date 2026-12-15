@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import {
   COMMON_ROW_ID,
@@ -19,8 +19,11 @@ import {
   canManagePolls,
   canSendReminders,
   getRoleDisplayName,
+  isPlaceholderEmail,
+  loadRootAuthenticatedId,
   loadSavedMemberId,
   saveAuthMemberId,
+  saveRootAuthenticatedId,
 } from './services/authService';
 import {
   buildKakaoReminderMessage,
@@ -36,6 +39,16 @@ import {
   saveBoardDatabase,
   saveThemeMode,
 } from './services/dataService';
+import {
+  fetchOrInitializeCloudBoard,
+  isFirebaseCloudConfigured,
+  pushCloudBoardSnapshot,
+  signInWithGoogleAccount,
+  signOutGoogleAccount,
+  subscribeCloudBoardSnapshot,
+  subscribeFirebaseAuth,
+  type CloudGoogleUser,
+} from './services/firebaseCloud';
 import {
   addDays,
   applyDraftStatusMapToSchedules,
@@ -66,14 +79,35 @@ interface ToastMessage {
   text: string;
 }
 
+function snapshotContentKey(snap: BoardDatabaseSnapshot): string {
+  return JSON.stringify({ ...snap, exportedAt: '' });
+}
+
 export function App() {
+  const isCloudConfigured = useMemo(() => isFirebaseCloudConfigured(), []);
+
   const [db, setDb] = useState<BoardDatabaseSnapshot>(() => loadBoardDatabase());
+  const dbRef = useRef<BoardDatabaseSnapshot>(db);
+  dbRef.current = db;
+
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
   const [activeTab, setActiveTab] = useState<AppTab>('schedule');
 
+  // 새 기기 접속 시 절대 관리자(m-1)로 자동 로그인하지 않고 null(LoginGate 진입)로 시작
   const [authMemberId, setAuthMemberId] = useState<string | null>(() =>
-    loadSavedMemberId('m-1')
+    loadSavedMemberId()
   );
+  const [rootAuthMemberId, setRootAuthMemberId] = useState<string | null>(() =>
+    loadRootAuthenticatedId()
+  );
+
+  // Firebase Google Auth & Cloud Firestore 실시간 동기화 상태
+  const [cloudUser, setCloudUser] = useState<CloudGoogleUser | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(() => isCloudConfigured);
+  const [isCloudHydrated, setIsCloudHydrated] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const lastCloudContentKeyRef = useRef<string>('');
+
   const [anchorDateKey, setAnchorDateKey] = useState<string>(() => getTodayDateKey());
   const [visibleLayerIds, setVisibleLayerIds] = useState<Set<string>>(
     () => new Set(db.layers.map((l) => l.id))
@@ -113,9 +147,98 @@ export function App() {
     saveThemeMode(themeMode);
   }, [themeMode]);
 
+  // 1) Firebase Google Auth 세션 구독
+  useEffect(() => {
+    if (!isCloudConfigured) {
+      setIsAuthLoading(false);
+      return;
+    }
+    const unsub = subscribeFirebaseAuth((user) => {
+      setCloudUser(user);
+      setIsAuthLoading(false);
+      if (!user) {
+        setIsCloudHydrated(false);
+        setAuthMemberId(null);
+        setRootAuthMemberId(null);
+        saveAuthMemberId(null);
+        saveRootAuthenticatedId(null);
+      }
+    });
+    return () => unsub();
+  }, [isCloudConfigured]);
+
+  // 2) Google 로그인 완료 시 Firestore 클라우드 보드 로드 및 실시간 양방향 구독
+  useEffect(() => {
+    if (!isCloudConfigured || !cloudUser) return;
+
+    let cancelled = false;
+    let unsubSnapshot: (() => void) | null = null;
+
+    (async () => {
+      try {
+        const { snapshot, initializedNow } = await fetchOrInitializeCloudBoard({
+          localSnapshot: dbRef.current,
+          googleUser: cloudUser,
+        });
+        if (cancelled) return;
+
+        lastCloudContentKeyRef.current = snapshotContentKey(snapshot);
+        setDb(snapshot);
+        saveBoardDatabase(snapshot);
+        setIsCloudHydrated(true);
+
+        if (initializedNow) {
+          pushToast('클라우드 실시간 보드가 초기화되었습니다.');
+        }
+
+        unsubSnapshot = subscribeCloudBoardSnapshot({
+          onRemoteSnapshot: (remoteSnap) => {
+            if (cancelled) return;
+            const incomingKey = snapshotContentKey(remoteSnap);
+            if (incomingKey !== lastCloudContentKeyRef.current) {
+              lastCloudContentKeyRef.current = incomingKey;
+              setDb(remoteSnap);
+              saveBoardDatabase(remoteSnap);
+            }
+          },
+          onError: (msg) => {
+            if (!cancelled) setAuthError(`클라우드 동기화 오류: ${msg}`);
+          },
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setAuthError(
+            err instanceof Error
+              ? err.message
+              : '클라우드 데이터베이스 연결 중 오류가 발생했습니다.'
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (unsubSnapshot) unsubSnapshot();
+    };
+  }, [isCloudConfigured, cloudUser, pushToast]);
+
+  // 3) 로컬 저장 및 클라우드 실시간 푸시 (원격 하이드레이션 완료 후 실제 변경분만 전송)
   useEffect(() => {
     saveBoardDatabase(db);
-  }, [db]);
+
+    if (!isCloudConfigured || !isCloudHydrated || !cloudUser) return;
+    const currentKey = snapshotContentKey(db);
+    if (currentKey === lastCloudContentKeyRef.current) return;
+
+    lastCloudContentKeyRef.current = currentKey;
+    pushCloudBoardSnapshot({
+      snapshot: db,
+      actorEmail: cloudUser.email,
+      actorUid: cloudUser.uid,
+    }).catch(() => {
+      pushToast('클라우드 저장에 실패했습니다. 네트워크를 확인해 주세요.');
+    });
+  }, [db, isCloudConfigured, isCloudHydrated, cloudUser, pushToast]);
 
   useEffect(() => {
     setVisibleLayerIds((prev) => {
@@ -183,10 +306,75 @@ export function App() {
     [db.members]
   );
 
+  // 4) 클라우드 모드에서 Google 인증 계정(UID / 이메일)과 보드 멤버 자동 매칭
+  useEffect(() => {
+    if (!isCloudConfigured || !isCloudHydrated || !cloudUser) return;
+
+    const matched = activeMembers.find(
+      (m) =>
+        m.googleUid === cloudUser.uid ||
+        (!isPlaceholderEmail(m.email) &&
+          m.email.toLowerCase() === cloudUser.email.toLowerCase())
+    );
+
+    if (!matched) {
+      // 아직 매칭된 멤버가 없으면 LoginGate의 최초 1회 본인 이름 연결 화면 노출
+      setRootAuthMemberId(null);
+      setAuthMemberId(null);
+      saveRootAuthenticatedId(null);
+      saveAuthMemberId(null);
+      return;
+    }
+
+    if (matched.googleUid !== cloudUser.uid) {
+      setDb((prev) => ({
+        ...prev,
+        members: prev.members.map((m) =>
+          m.id === matched.id
+            ? { ...m, googleUid: cloudUser.uid, email: cloudUser.email }
+            : m
+        ),
+      }));
+    }
+
+    if (rootAuthMemberId !== matched.id) {
+      setRootAuthMemberId(matched.id);
+      saveRootAuthenticatedId(matched.id);
+    }
+
+    // 관리자가 아닌 일반 멤버/매니저는 항상 본인 계정으로만 고정 (타인 전환 불가)
+    if (
+      matched.role !== 'owner' ||
+      !authMemberId ||
+      !activeMembers.some((m) => m.id === authMemberId)
+    ) {
+      if (authMemberId !== matched.id) {
+        setAuthMemberId(matched.id);
+        saveAuthMemberId(matched.id);
+      }
+    }
+  }, [
+    isCloudConfigured,
+    isCloudHydrated,
+    cloudUser,
+    activeMembers,
+    rootAuthMemberId,
+    authMemberId,
+  ]);
+
   const currentUser: Member | null = useMemo(() => {
+    if (isCloudConfigured && (!cloudUser || !isCloudHydrated)) return null;
     if (!authMemberId) return null;
     return activeMembers.find((m) => m.id === authMemberId) ?? null;
-  }, [authMemberId, activeMembers]);
+  }, [isCloudConfigured, cloudUser, isCloudHydrated, authMemberId, activeMembers]);
+
+  const rootAuthMember: Member | null = useMemo(() => {
+    if (!rootAuthMemberId) return null;
+    return activeMembers.find((m) => m.id === rootAuthMemberId) ?? null;
+  }, [rootAuthMemberId, activeMembers]);
+
+  // 오직 실제 로그인한 루트 계정이 관리자(owner)일 때만 권한 테스트용 사용자 전환 허용
+  const canSwitchTestUser = Boolean(rootAuthMember && rootAuthMember.role === 'owner');
 
   const weekCols = useMemo(
     () => getWeekDays(anchorDateKey, db.settings.weekStartsOn),
@@ -240,36 +428,144 @@ export function App() {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
-  const handleLoginAs = (memberId: string) => {
+  // 로컬 모드 본인 로그인 (루트 세션 + 현재 세션 동시 설정)
+  const handleLocalSelectLogin = (memberId: string) => {
+    setRootAuthMemberId(memberId);
+    setAuthMemberId(memberId);
+    saveRootAuthenticatedId(memberId);
+    saveAuthMemberId(memberId);
+    setDraftStatusMap({});
+    setResetConfirmState({ open: false, target: 'me' });
+    const found = db.members.find((m) => m.id === memberId);
+    if (found) {
+      pushToast(`${found.name} (${getRoleDisplayName(found.role)}) 로그인됨`);
+    }
+  };
+
+  // 관리자 전용 권한 테스트용 화면 전환 (루트 관리자 세션은 그대로 유지)
+  const handleAdminSwitchTestUser = (memberId: string) => {
+    if (!canSwitchTestUser) return;
     setAuthMemberId(memberId);
     saveAuthMemberId(memberId);
     setDraftStatusMap({});
     setResetConfirmState({ open: false, target: 'me' });
     const found = db.members.find((m) => m.id === memberId);
     if (found) {
-      pushToast(`${found.name} (${getRoleDisplayName(found.role)}) 전환됨`);
+      pushToast(`${found.name} (${getRoleDisplayName(found.role)}) 화면으로 전환됨`);
     }
   };
 
-  const handleLogout = () => {
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    setIsAuthLoading(true);
+    try {
+      await signInWithGoogleAccount();
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Google 로그인에 실패했습니다.'
+      );
+    } finally {
+      setIsAuthLoading(false);
+    }
+  };
+
+  const handleClaimExistingMember = (targetMemberId: string) => {
+    if (!cloudUser) return;
+    const hasBoundOwner = activeMembers.some(
+      (m) =>
+        m.role === 'owner' &&
+        (Boolean(m.googleUid) || !isPlaceholderEmail(m.email))
+    );
+    const target = activeMembers.find((m) => m.id === targetMemberId);
+    if (!target) return;
+    if (target.role === 'owner' && hasBoundOwner) {
+      setAuthError('관리자 계정은 이미 연결되어 있어 선택할 수 없습니다.');
+      return;
+    }
+
+    setDb((prev) => ({
+      ...prev,
+      members: prev.members.map((m) =>
+        m.id === targetMemberId
+          ? { ...m, email: cloudUser.email, googleUid: cloudUser.uid }
+          : m
+      ),
+    }));
+    setRootAuthMemberId(targetMemberId);
+    setAuthMemberId(targetMemberId);
+    saveRootAuthenticatedId(targetMemberId);
+    saveAuthMemberId(targetMemberId);
+    pushToast(`${target.name} 프로필이 Google 계정과 연결되었습니다.`);
+  };
+
+  const handleRegisterNewGoogleMember = (name: string) => {
+    if (!cloudUser || !name.trim()) return;
+    const nextOrder =
+      db.members.reduce((max, m) => Math.max(max, m.sortOrder), 0) + 1;
+    const newId = `m-${Date.now()}`;
+    const newMember: Member = {
+      id: newId,
+      name: name.trim(),
+      email: cloudUser.email,
+      googleUid: cloudUser.uid,
+      role: 'member',
+      sortOrder: nextOrder,
+      isActive: true,
+    };
+
+    setDb((prev) => {
+      const nextMembers = [...prev.members, newMember];
+      const nextActiveCount = nextMembers.filter((m) => m.isActive).length;
+      const prevGame = prev.gameConfig;
+      const nextGame: GameConfig | undefined = prevGame
+        ? {
+            ...prevGame,
+            maxParticipants: Math.max(prevGame.maxParticipants, nextActiveCount),
+            participantIds: [...prevGame.participantIds, newId],
+            weights: { ...(prevGame.weights ?? {}), [newId]: 10 },
+          }
+        : undefined;
+
+      return {
+        ...prev,
+        members: nextMembers,
+        gameConfig: nextGame,
+      };
+    });
+
+    setRootAuthMemberId(newId);
+    setAuthMemberId(newId);
+    saveRootAuthenticatedId(newId);
+    saveAuthMemberId(newId);
+    pushToast(`${newMember.name} 멤버로 등록 및 로그인되었습니다.`);
+  };
+
+  const handleLogout = async () => {
     setDraftStatusMap({});
     setResetConfirmState({ open: false, target: 'me' });
     setAuthMemberId(null);
+    setRootAuthMemberId(null);
     saveAuthMemberId(null);
+    saveRootAuthenticatedId(null);
+    if (isCloudConfigured) {
+      await signOutGoogleAccount().catch(() => {});
+    }
   };
 
   if (!currentUser) {
-    const demoOptions = activeMembers.map((m) => ({
-      id: m.id,
-      label: m.name,
-      roleDesc: getRoleDisplayName(m.role),
-    }));
-
     return (
       <LoginGate
         boardName={db.settings.boardName}
-        demoOptions={demoOptions}
-        onLoginAs={handleLoginAs}
+        members={db.members}
+        isCloudConfigured={isCloudConfigured}
+        isAuthLoading={isAuthLoading}
+        cloudUser={cloudUser}
+        authError={authError}
+        onGoogleSignIn={handleGoogleSignIn}
+        onGoogleSignOut={handleLogout}
+        onClaimExistingMember={handleClaimExistingMember}
+        onRegisterNewGoogleMember={handleRegisterNewGoogleMember}
+        onLocalSelectLogin={handleLocalSelectLogin}
       />
     );
   }
@@ -605,9 +901,13 @@ export function App() {
           botHeartbeat={db.botHeartbeat}
           pendingBotQueueCount={pendingBotQueueCount}
           currentUser={currentUser}
+          rootAdminMember={rootAuthMember}
+          canSwitchTestUser={canSwitchTestUser}
+          isCloudSynced={isCloudConfigured && isCloudHydrated}
+          verifiedGoogleEmail={cloudUser?.email ?? null}
           allActiveMembers={activeMembers}
           activePollCount={activePollCount}
-          onSwitchUser={handleLoginAs}
+          onSwitchUser={handleAdminSwitchTestUser}
           onOpenExportModal={() => setIsExportModalOpen(true)}
           onOpenBotModal={() => setIsBotModalOpen(true)}
           onLogout={handleLogout}

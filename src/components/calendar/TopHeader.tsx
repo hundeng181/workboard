@@ -27,6 +27,10 @@ interface TopHeaderProps {
   botHeartbeat: BotHeartbeat;
   pendingBotQueueCount: number;
   currentUser: Member;
+  rootAdminMember?: Member | null;
+  canSwitchTestUser: boolean; // 관리자 계정으로 실제 인증된 세션일 때만 true
+  isCloudSynced?: boolean;
+  verifiedGoogleEmail?: string | null;
   allActiveMembers: Member[];
   activePollCount: number;
   onSwitchUser: (memberId: string) => void;
@@ -44,6 +48,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   botHeartbeat,
   pendingBotQueueCount,
   currentUser,
+  rootAdminMember,
+  canSwitchTestUser,
+  isCloudSynced,
+  verifiedGoogleEmail,
   allActiveMembers,
   activePollCount,
   onSwitchUser,
@@ -71,6 +79,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     canSendReminders(currentUser) ||
     currentUser.role === 'owner' ||
     currentUser.role === 'sub_admin';
+
+  const isImpersonatingOther =
+    canSwitchTestUser && rootAdminMember && rootAdminMember.id !== currentUser.id;
 
   return (
     <header style={{ flexShrink: 0 }}>
@@ -139,40 +150,93 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <div
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
+                  flexDirection: 'column',
+                  gap: 3,
                   paddingBottom: 6,
                   borderBottom: '1px solid var(--border-light)',
                 }}
               >
-                <strong style={{ fontSize: 12.5 }}>
-                  {currentUser.name}
-                  {currentUser.subLabel ? ` (${currentUser.subLabel})` : ''}
-                </strong>
-                <span className="role-tag">{getRoleDisplayName(currentUser.role)}</span>
-              </div>
-
-              <div className="form-field">
-                <label className="form-label" htmlFor="user-switch-select">
-                  사용자 전환 (권한 테스트)
-                </label>
-                <select
-                  id="user-switch-select"
-                  className="select-field"
-                  style={{ padding: '4px 7px', fontSize: 12 }}
-                  value={currentUser.id}
-                  onChange={(e) => {
-                    onSwitchUser(e.target.value);
-                    setIsProfileOpen(false);
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 6,
                   }}
                 >
-                  {allActiveMembers.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      [{getRoleDisplayName(m.role)}] {m.name}
-                    </option>
-                  ))}
-                </select>
+                  <strong style={{ fontSize: 12.5 }}>
+                    {currentUser.name}
+                    {currentUser.subLabel ? ` (${currentUser.subLabel})` : ''}
+                  </strong>
+                  <span className="role-tag">{getRoleDisplayName(currentUser.role)}</span>
+                </div>
+
+                {verifiedGoogleEmail && (
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      color: 'var(--text-muted)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {verifiedGoogleEmail}
+                  </span>
+                )}
+
+                {isCloudSynced && (
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: 'var(--success)',
+                    }}
+                  >
+                    ● 클라우드 실시간 동기화 중
+                  </span>
+                )}
               </div>
+
+              {/* 관리자 계정으로 실제 인증된 상태에서만 노출되는 권한 테스트 전환 메뉴 */}
+              {canSwitchTestUser && (
+                <div className="form-field">
+                  <label className="form-label" htmlFor="user-switch-select">
+                    사용자 전환 (관리자 권한 테스트)
+                  </label>
+                  <select
+                    id="user-switch-select"
+                    className="select-field"
+                    style={{ padding: '4px 7px', fontSize: 12 }}
+                    value={currentUser.id}
+                    onChange={(e) => {
+                      onSwitchUser(e.target.value);
+                      setIsProfileOpen(false);
+                    }}
+                  >
+                    {allActiveMembers.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        [{getRoleDisplayName(m.role)}] {m.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  {isImpersonatingOther && rootAdminMember && (
+                    <button
+                      id="btn-return-owner"
+                      type="button"
+                      className="btn btn-primary btn-xs"
+                      style={{ width: '100%', marginTop: 3 }}
+                      onClick={() => {
+                        onSwitchUser(rootAdminMember.id);
+                        setIsProfileOpen(false);
+                      }}
+                    >
+                      <span>관리자({rootAdminMember.name})로 복귀</span>
+                    </button>
+                  )}
+                </div>
+              )}
 
               <button
                 id="btn-logout"

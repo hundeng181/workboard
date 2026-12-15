@@ -1,55 +1,64 @@
 import type { Member, UserRole } from '../types/board';
 
-const AUTH_STORAGE_KEY = 'compact_workboard_auth_v1';
+/**
+ * 실제 본인 인증된 세션 키 (새 기기에서는 절대 기본 관리자 ID로 자동 로그인하지 않음)
+ * 이전 프로토타입 키(v1)는 자동으로 관리자(m-1)를 저장했으므로 새 인증 키(v2)로 분리해
+ * 모든 기기에서 본인 인증을 거치도록 보장합니다.
+ */
+const AUTH_STORAGE_KEY = 'compact_workboard_verified_auth_v2';
+const ROOT_OWNER_SESSION_KEY = 'compact_workboard_owner_session_v2';
 
-export interface DataProviderStatus {
-  mode: 'mock' | 'supabase' | 'firebase';
-  isCloudConfigured: boolean;
-  label: string;
-}
-
-export function getProviderStatus(): DataProviderStatus {
-  const provider = (import.meta.env.VITE_DATA_PROVIDER as string | undefined) ?? 'mock';
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-  const firebaseProject = import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined;
-
-  if (provider === 'supabase' && supabaseUrl && !supabaseUrl.includes('your-project-id')) {
-    return {
-      mode: 'supabase',
-      isCloudConfigured: true,
-      label: 'Supabase Cloud (Google 로그인)',
-    };
-  }
-  if (provider === 'firebase' && firebaseProject) {
-    return {
-      mode: 'firebase',
-      isCloudConfigured: true,
-      label: 'Firebase Cloud (Google 로그인)',
-    };
-  }
-  return {
-    mode: 'mock',
-    isCloudConfigured: false,
-    label: '로컬 모드 (.env 연결 시 클라우드 전환)',
-  };
-}
-
-export function loadSavedMemberId(defaultId = 'm-1'): string | null {
+export function loadSavedMemberId(): string | null {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (raw === '__LOGGED_OUT__') return null;
-    return raw || defaultId;
+    if (!raw || raw === '__LOGGED_OUT__') return null;
+    return raw;
   } catch {
-    return defaultId;
+    return null;
   }
 }
 
 export function saveAuthMemberId(memberId: string | null): void {
   try {
-    localStorage.setItem(AUTH_STORAGE_KEY, memberId ?? '__LOGGED_OUT__');
+    if (!memberId) {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } else {
+      localStorage.setItem(AUTH_STORAGE_KEY, memberId);
+    }
   } catch {
     // ignore
   }
+}
+
+/**
+ * 실제 로그인한 루트 계정 ID 저장 (관리자가 권한 테스트용으로 다른 멤버 화면을 볼 때도
+ * 원래 세션이 관리자였음을 식별하여 다시 복귀할 수 있게 합니다. 일반 멤버 로그인 시에는 본인 ID만 기록됨)
+ */
+export function loadRootAuthenticatedId(): string | null {
+  try {
+    const raw = localStorage.getItem(ROOT_OWNER_SESSION_KEY);
+    return raw || null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveRootAuthenticatedId(memberId: string | null): void {
+  try {
+    if (!memberId) {
+      localStorage.removeItem(ROOT_OWNER_SESSION_KEY);
+    } else {
+      localStorage.setItem(ROOT_OWNER_SESSION_KEY, memberId);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function isPlaceholderEmail(email: string | undefined): boolean {
+  if (!email) return true;
+  const lower = email.trim().toLowerCase();
+  return !lower || lower.endsWith('@example.com');
 }
 
 export function getRoleDisplayName(role: UserRole): string {

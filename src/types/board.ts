@@ -12,6 +12,7 @@ export interface SubAdminPermissions {
 export interface Member {
   id: string;
   email: string;
+  googleUid?: string;   // Google OAuth 인증 고유 UID (본인 계정 영구 매칭용)
   name: string;         // 표시 이름 (예: 김민준)
   subLabel?: string;    // 선택 보조 태그 (예: 디자인, 개발, 운영 - 메인 화면에서는 이름만 깔끔히 표시)
   role: UserRole;
