@@ -121,6 +121,7 @@ export interface BoardSettings {
 export interface GameConfig {
   participantIds: string[];
   maxParticipants: number;
+  weights: Record<string, number>;
   winnerCount: number;
 }
 

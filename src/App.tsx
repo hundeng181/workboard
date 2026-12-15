@@ -212,6 +212,7 @@ export function App() {
 
   const resolvedGameConfig: GameConfig = useMemo(() => {
     const totalCount = Math.max(2, activeMembers.length);
+    const defaultWeights = Object.fromEntries(activeMembers.map((m) => [m.id, 10]));
     if (db.gameConfig && db.gameConfig.participantIds.length > 0) {
       return {
         participantIds: db.gameConfig.participantIds,
@@ -220,12 +221,17 @@ export function App() {
           db.gameConfig.maxParticipants >= 2
             ? Math.min(db.gameConfig.maxParticipants, totalCount)
             : totalCount,
+        weights: {
+          ...defaultWeights,
+          ...(db.gameConfig.weights ?? {}),
+        },
         winnerCount: db.gameConfig.winnerCount || 1,
       };
     }
     return {
       participantIds: activeMembers.map((m) => m.id),
       maxParticipants: totalCount,
+      weights: defaultWeights,
       winnerCount: 1,
     };
   }, [db.gameConfig, activeMembers]);

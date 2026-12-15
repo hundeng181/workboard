@@ -2197,7 +2197,14 @@ button {
   padding-top: 2px;
 }
 
-/* 관리자 전용: 최대 참석자 수만 지정하는 슬림 카드 */
+/* 관리자 전용 대시보드 (최대 참석자 지정 + 확률 조정, 일반 참석자 비노출) */
+.game-admin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .game-admin-max-card {
   padding: 7px 10px;
   border-radius: var(--radius-md);
@@ -2218,6 +2225,42 @@ button {
   font-weight: 700;
   color: var(--text-primary);
   white-space: nowrap;
+}
+
+.game-weights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.game-weight-row {
+  display: grid;
+  grid-template-columns: 54px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-weight-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-weight-slider {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.game-weight-pct {
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* 누구나 체크할 수 있는 참석자 체크 카드 */
@@ -2332,4 +2375,55 @@ button {
   font-size: 12px;
   color: var(--text-muted);
   line-height: 1.45;
+}
+
+/* 게임 결과표 스크린샷(PNG) + 텍스트 공유 미리보기 모달 */
+.share-result-modal {
+  max-width: 344px;
+  max-height: 86dvh;
+}
+
+.share-result-modal-body {
+  padding: 10px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-result-img-frame {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.share-result-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.share-result-text-box {
+  margin: 0;
+  padding: 8px 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.share-result-modal-actions {
+  padding: 8px 12px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }

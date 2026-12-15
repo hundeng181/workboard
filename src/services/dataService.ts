@@ -182,9 +182,23 @@ function normalizeGameConfig(
       ? Math.floor(rawConfig.winnerCount)
       : 1;
 
+  const rawWeights =
+    rawConfig?.weights && typeof rawConfig.weights === 'object'
+      ? rawConfig.weights
+      : {};
+  const mergedWeights: Record<string, number> = {};
+  for (const m of members) {
+    const val = rawWeights[m.id];
+    mergedWeights[m.id] =
+      typeof val === 'number' && Number.isFinite(val)
+        ? Math.max(0, Math.min(100, val))
+        : 10;
+  }
+
   return {
     participantIds: clampedParticipantIds,
     maxParticipants: rawMax,
+    weights: mergedWeights,
     winnerCount: Math.max(1, Math.min(rawWinner, Math.max(1, clampedParticipantIds.length))),
   };
 }
