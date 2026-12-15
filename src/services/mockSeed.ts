@@ -136,9 +136,17 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
       id: 'layer-out',
       name: '외근',
       colorHex: '#cc862c',
-      description: '외근, 미팅, 출장',
+      description: '외근, 미팅',
       countsAsAbsence: true,
       sortOrder: 4,
+    },
+    {
+      id: 'layer-dispatch',
+      name: '파견',
+      colorHex: '#3d8b8a',
+      description: '장기파견, 출장, 교육',
+      countsAsAbsence: true,
+      sortOrder: 5,
     },
     {
       id: 'layer-event',
@@ -147,7 +155,7 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
       description: '주요 일정, 마감, 당번',
       countsAsAbsence: false,
       isCommonDefault: true,
-      sortOrder: 5,
+      sortOrder: 6,
     },
   ];
 
@@ -429,6 +437,11 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
       deviceName: '알림봇-디바이스-01',
       targetRoom: '팀 공지방',
       pollIntervalSec: 180,
+    },
+    gameConfig: {
+      participantIds: members.map((m) => m.id),
+      weights: Object.fromEntries(members.map((m) => [m.id, 10])),
+      winnerCount: 1,
     },
   };
 }

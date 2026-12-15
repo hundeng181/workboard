@@ -464,3 +464,112 @@ export function applyDraftStatusMapToSchedules(params: {
   return working;
 }
 
+/**
+ * 지정된 기간 [startDate .. endDate]의 기존 일정을 정리(겹치는 앞·뒤 구간은 분할 보존)합니다.
+ */
+function subtractDateIntervalFromSchedules(params: {
+  schedules: ScheduleItem[];
+  startDate: string;
+  endDate: string;
+  targetMemberId: string | 'ALL';
+}): ScheduleItem[] {
+  const { schedules, startDate, endDate, targetMemberId } = params;
+  const result: ScheduleItem[] = [];
+
+  for (const item of schedules) {
+    const matchesTarget =
+      targetMemberId === 'ALL' || item.memberId === targetMemberId;
+    if (!matchesTarget) {
+      result.push(item);
+      continue;
+    }
+
+    const itemEnd = item.endDate && item.endDate >= item.date ? item.endDate : item.date;
+    // 구간이 전혀 겹치지 않으면 그대로 유지
+    if (itemEnd < startDate || item.date > endDate) {
+      result.push(item);
+      continue;
+    }
+
+    // 시작일 이전 구간 분할 보존
+    if (item.date < startDate) {
+      const leftEnd = addDays(startDate, -1);
+      result.push({
+        ...item,
+        id: `${item.id}-pre-${startDate}`,
+        endDate: leftEnd > item.date ? leftEnd : undefined,
+      });
+    }
+
+    // 종료일 이후 구간 분할 보존
+    if (itemEnd > endDate) {
+      const rightStart = addDays(endDate, 1);
+      result.push({
+        ...item,
+        id: `${item.id}-post-${endDate}`,
+        date: rightStart,
+        endDate: itemEnd > rightStart ? itemEnd : undefined,
+      });
+    }
+  }
+
+  return result;
+}
+
+/**
+ * 장기파견·연속휴가 등 기간 지정 일정을 추가(또는 비움)합니다.
+ */
+export function applyPeriodRangeToSchedules(params: {
+  schedules: ScheduleItem[];
+  memberId: string;
+  startDate: string;
+  endDate: string;
+  layerId: string | null;
+  layers: ScheduleLayer[];
+  actorId: string;
+}): ScheduleItem[] {
+  const { schedules, memberId, startDate, endDate, layerId, layers, actorId } = params;
+  const cleaned = subtractDateIntervalFromSchedules({
+    schedules,
+    startDate,
+    endDate,
+    targetMemberId: memberId,
+  });
+
+  if (layerId === null) {
+    return cleaned;
+  }
+
+  const layer = layers.find((l) => l.id === layerId);
+  return [
+    ...cleaned,
+    {
+      id: `sch-period-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      memberId,
+      date: startDate,
+      endDate: endDate > startDate ? endDate : undefined,
+      layerId,
+      title: layer?.name ?? '파견',
+      createdBy: actorId,
+    },
+  ];
+}
+
+/**
+ * 현재 보고 있는 이번 주(weekStartKey ~ weekEndKey)의 본인 또는 전 인원 일정을 초기화합니다.
+ */
+export function resetWeekSchedules(params: {
+  schedules: ScheduleItem[];
+  weekStartKey: string;
+  weekEndKey: string;
+  targetMemberId: string | 'ALL';
+}): ScheduleItem[] {
+  return subtractDateIntervalFromSchedules({
+    schedules: params.schedules,
+    startDate: params.weekStartKey,
+    endDate: params.weekEndKey,
+    targetMemberId: params.targetMemberId,
+  });
+}
+
+

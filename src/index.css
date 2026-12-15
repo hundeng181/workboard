@@ -296,9 +296,9 @@ button {
 
 .top-tabs-bar {
   height: 35px;
-  padding: 0 12px;
+  padding: 0 4px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border-bottom: 1px solid var(--border-default);
   background: var(--bg-header);
   flex-shrink: 0;
@@ -308,12 +308,13 @@ button {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
+  padding: 0 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   position: relative;
   white-space: nowrap;
 }
@@ -330,18 +331,18 @@ button {
 .top-tab-btn--active::after {
   content: '';
   position: absolute;
-  left: 16%;
-  right: 16%;
+  left: 12%;
+  right: 12%;
   bottom: -1px;
   height: 2px;
   background: var(--primary);
 }
 
 .tab-count-pill {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 0 5px;
-  line-height: 15px;
+  padding: 0 4px;
+  line-height: 14px;
   border-radius: var(--radius-pill);
   background: var(--primary-soft);
   color: var(--primary);
@@ -769,18 +770,150 @@ button {
   box-shadow: 0 0 0 1.5px #dc2626;
 }
 
-/* 주간 상태 일괄 [반영] 액션 바 */
+/* 캘린더와 반영 버튼 사이: 장기파견·연속일정 [기간반영] 컴팩트 바 */
+.period-apply-box {
+  flex-shrink: 0;
+  margin-top: 5px;
+  padding: 5px 7px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.period-apply-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.period-apply-badge {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.period-date-input {
+  flex: 1;
+  min-width: 0;
+  height: 23px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.period-date-input:focus {
+  border-color: var(--primary);
+}
+
+.period-date-input::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 0;
+  width: 12px;
+  height: 12px;
+  cursor: pointer;
+  opacity: 0.72;
+}
+
+.period-tilde {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.period-select {
+  height: 24px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  outline: none;
+  min-width: 0;
+}
+
+.period-select:focus {
+  border-color: var(--primary);
+}
+
+.period-select--grow {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  height: 22px;
+}
+
+.period-me-chip {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.period-status-wrap {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.period-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2.5px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  flex-shrink: 0;
+}
+
+/* 주간 상태 버튼 전용 액션 바: [취소] [초기화] [전체 초기화] | [반영] */
 .apply-draft-bar {
   flex-shrink: 0;
-  margin-top: 7px;
-  padding: 6px 10px;
+  margin-top: 5px;
+  padding: 5px 7px;
   border-radius: var(--radius-md);
   background: var(--bg-header);
   border: 1px solid var(--border-default);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
 }
 
 .apply-draft-bar--dirty {
@@ -788,25 +921,11 @@ button {
   background: var(--primary-soft);
 }
 
-.apply-draft-info {
-  font-size: 11px;
-  color: var(--text-muted);
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.apply-draft-info--dirty {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-.apply-draft-actions {
+.apply-left-btns {
   display: flex;
   align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
+  gap: 4px;
+  min-width: 0;
 }
 
 /* 드래그 중 실시간 선택 범위 표시 플로팅 배지 */
@@ -854,7 +973,7 @@ button {
   background: var(--card-bg);
   border: 1px solid var(--border-strong);
   border-radius: 11px;
-  padding: 6px 7px;
+  padding: 5px 6px;
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
@@ -875,7 +994,7 @@ button {
 .color-fanout-swatches-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .color-fanout-caret {
@@ -899,8 +1018,8 @@ button {
 }
 
 .fanout-swatch-btn {
-  width: 42px;
-  padding: 4px 2px 3px;
+  width: 37px;
+  padding: 4px 1px 3px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -1642,4 +1761,510 @@ button {
   align-items: center;
   gap: 6px;
   border: 1px solid #45523d;
+}
+
+/* ============================================================================
+   Dashboard-Sized Custom Confirmation Popup (ConfirmDialog)
+   ============================================================================ */
+@keyframes confirmPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 92;
+  background: var(--bg-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.confirm-dialog-card {
+  width: 100%;
+  max-width: 298px;
+  background: var(--card-bg);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: confirmPopIn 0.14s ease-out;
+}
+
+.confirm-dialog-head {
+  padding: 10px 12px;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.confirm-dialog-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.confirm-dialog-icon--danger {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+}
+
+.confirm-dialog-icon--primary {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+}
+
+.confirm-dialog-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.confirm-dialog-body {
+  padding: 11px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.confirm-dialog-msg {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.confirm-dialog-sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.confirm-dialog-actions {
+  padding: 8px 12px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.btn-danger-solid {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+
+/* ============================================================================
+   Tab 3: 게임 탭 (사다리 복불복 · 돌림판 · 관리자 전용 대시보드)
+   ============================================================================ */
+.games-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.game-picker-bar {
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--border-default);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.game-pool-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.game-pool-label strong {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.game-count-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.stepper-mini-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepper-mini-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.stepper-mini-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepper-count-text {
+  min-width: 34px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-stage-card {
+  gap: 10px;
+}
+
+/* 사다리 상단 인원 칩 & 하단 결과 슬롯 */
+.ladder-names-row,
+.ladder-bottom-row {
+  display: grid;
+  column-gap: 3px;
+  align-items: center;
+}
+
+.ladder-person-chip {
+  height: 24px;
+  padding: 0 2px;
+  border-radius: 5px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ladder-person-chip--win {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.ladder-person-chip--focus {
+  box-shadow: 0 0 0 2px var(--warning);
+}
+
+.ladder-svg-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--bg-calendar-grid);
+  border: 1px solid var(--border-light);
+  padding: 4px 2px;
+  overflow: hidden;
+}
+
+.ladder-svg {
+  width: 100%;
+  height: 186px;
+  display: block;
+}
+
+@keyframes ladderTraceDraw {
+  0% {
+    stroke-dashoffset: 680;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ladder-trace-line {
+  stroke-dasharray: 680;
+  stroke-dashoffset: 0;
+  animation: ladderTraceDraw 0.85s ease-out forwards;
+}
+
+.ladder-blind-cover {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 26px;
+  bottom: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-header);
+  border: 1.5px dashed var(--border-strong);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ladder-slot-badge {
+  height: 22px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.ladder-slot-badge--mystery {
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+
+.ladder-slot-badge--win {
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  color: var(--warning);
+}
+
+.ladder-slot-badge--pass {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
+}
+
+/* 돌림판 스테이지 */
+.roulette-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0 4px;
+}
+
+.roulette-pointer {
+  position: absolute;
+  top: 1px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--danger);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+
+.roulette-wheel-svg {
+  width: 214px;
+  height: 214px;
+  display: block;
+  filter: drop-shadow(0 4px 12px rgba(26, 34, 20, 0.14));
+}
+
+.game-winner-banner {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--text-primary);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-winner-banner strong {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.game-action-footer {
+  padding-top: 2px;
+}
+
+/* 관리자 전용 대시보드 (일반 참석자에게는 비노출) */
+.game-admin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-admin-banner {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-admin-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.game-participant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.game-member-toggle {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.game-member-toggle--on {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.game-weights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.game-weight-row {
+  display: grid;
+  grid-template-columns: 54px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-weight-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-weight-slider {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.game-weight-pct {
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   Tab 4: 계산기 미구현 플레이스홀더 탭 (자동계산기 예정)
+   ============================================================================ */
+.placeholder-tab-card {
+  margin: 18px 0 auto;
+  padding: 28px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border: 1.5px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.placeholder-icon-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.placeholder-status-pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.placeholder-title {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.placeholder-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
 }

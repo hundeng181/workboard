@@ -1,6 +1,6 @@
 export type UserRole = 'owner' | 'sub_admin' | 'member';
 export type ThemeMode = 'light' | 'dark';
-export type AppTab = 'schedule' | 'polls' | 'settings';
+export type AppTab = 'schedule' | 'polls' | 'games' | 'calculator' | 'settings';
 
 export interface SubAdminPermissions {
   canEditSchedules: boolean;
@@ -118,6 +118,12 @@ export interface BoardSettings {
   kakaoTargetRoom: string;  // 예: 팀 공지방
 }
 
+export interface GameConfig {
+  participantIds: string[];
+  weights: Record<string, number>;
+  winnerCount: number;
+}
+
 export interface BoardDatabaseSnapshot {
   version: number;
   exportedAt: string;
@@ -129,4 +135,5 @@ export interface BoardDatabaseSnapshot {
   templates: PollTemplate[];
   reminderQueue: ReminderQueueItem[];
   botHeartbeat: BotHeartbeat;
+  gameConfig?: GameConfig;
 }

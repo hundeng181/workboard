@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import {
+  COMMON_ROW_ID,
   type AppTab,
   type BoardDatabaseSnapshot,
   type BoardSettings,
+  type GameConfig,
   type Member,
   type PollItem,
   type PollResponse,
@@ -37,12 +39,14 @@ import {
 import {
   addDays,
   applyDraftStatusMapToSchedules,
+  applyPeriodRangeToSchedules,
   computeDailyAvailability,
   formatWeekHeaderLabel,
   getSavedCellPrimaryLayerId,
   getTodayDateKey,
   getWeekDays,
   makeDraftCellKey,
+  resetWeekSchedules,
 } from './utils/dateUtils';
 import { LoginGate } from './components/auth/LoginGate';
 import { TopHeader } from './components/calendar/TopHeader';
@@ -50,6 +54,9 @@ import { WeeklyMatrixGrid } from './components/calendar/WeeklyMatrixGrid';
 import { LayerToggleBar } from './components/layers/LayerToggleBar';
 import { PollsSidebar } from './components/sidebar/PollsSidebar';
 import { PollCreateModal } from './components/sidebar/PollCreateModal';
+import { GamesTabView } from './components/games/GamesTabView';
+import { CalculatorPlaceholderView } from './components/calculator/CalculatorPlaceholderView';
+import { ConfirmDialog } from './components/common/ConfirmDialog';
 import { TextExporterModal } from './components/admin/TextExporterModal';
 import { BotStatusModal } from './components/admin/BotStatusModal';
 import { AdminSettingsModal } from './components/admin/AdminSettingsModal';
@@ -76,6 +83,12 @@ export function App() {
   const [draftStatusMap, setDraftStatusMap] = useState<Record<string, string | null>>(
     {}
   );
+
+  // 이번 주 일정 초기화 커스텀 확인 팝업 상태 ('me': 본인 초기화 / 'all': 관리자 전 인원 초기화)
+  const [resetConfirmState, setResetConfirmState] = useState<{
+    open: boolean;
+    target: 'me' | 'all';
+  }>({ open: false, target: 'me' });
 
   const [pollCreateState, setPollCreateState] = useState<{
     open: boolean;
@@ -192,6 +205,22 @@ export function App() {
     [todayKey, db.members, db.schedules, db.layers]
   );
 
+  const availableTodayMemberIds = useMemo(() => {
+    const absentSet = new Set(todayAvailability.absentDetails.map((d) => d.member.id));
+    return activeMembers.filter((m) => !absentSet.has(m.id)).map((m) => m.id);
+  }, [activeMembers, todayAvailability]);
+
+  const resolvedGameConfig: GameConfig = useMemo(() => {
+    if (db.gameConfig && db.gameConfig.participantIds.length > 0) {
+      return db.gameConfig;
+    }
+    return {
+      participantIds: activeMembers.map((m) => m.id),
+      weights: Object.fromEntries(activeMembers.map((m) => [m.id, 10])),
+      winnerCount: 1,
+    };
+  }, [db.gameConfig, activeMembers]);
+
   const handleToggleTheme = () => {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
@@ -200,6 +229,7 @@ export function App() {
     setAuthMemberId(memberId);
     saveAuthMemberId(memberId);
     setDraftStatusMap({});
+    setResetConfirmState({ open: false, target: 'me' });
     const found = db.members.find((m) => m.id === memberId);
     if (found) {
       pushToast(`${found.name} (${getRoleDisplayName(found.role)}) 전환됨`);
@@ -208,6 +238,7 @@ export function App() {
 
   const handleLogout = () => {
     setDraftStatusMap({});
+    setResetConfirmState({ open: false, target: 'me' });
     setAuthMemberId(null);
     saveAuthMemberId(null);
   };
@@ -228,7 +259,9 @@ export function App() {
     );
   }
 
+  const isOwnerAdmin = canManageMembers(currentUser);
   const canEditAllRows = canEditSchedules(currentUser);
+  const canResetAllWeek = isOwnerAdmin || canEditAllRows;
 
   // 요일 칸(단일 또는 연속 드래그 범위)에서 펼침 색상을 선택했을 때 draftStatusMap에 일괄 기록
   const handleSelectDraftStatus = (
@@ -283,9 +316,117 @@ export function App() {
     pushToast(`주간 상태 ${count}건이 반영되었습니다.`);
   };
 
+  // [취소] 버튼: 반영 전 임시 선택한 상태를 모두 취소
   const handleDiscardDrafts = () => {
     setDraftStatusMap({});
-    pushToast('선택한 변경사항을 취소했습니다.');
+    pushToast('반영 전 선택한 변경을 취소했습니다.');
+  };
+
+  // [기간반영] 바: 장기파견·연속휴가 등 시작일~종료일 기간 일괄 반영
+  const handleApplyPeriodRange = (
+    memberId: string,
+    startDate: string,
+    endDate: string,
+    layerId: string | null
+  ) => {
+    if (!canEditAllRows && memberId !== currentUser.id) {
+      pushToast('본인 일정만 기간반영할 수 있습니다.');
+      return;
+    }
+
+    if (layerId) {
+      setVisibleLayerIds((prev) => {
+        if (prev.has(layerId)) return prev;
+        const next = new Set(prev);
+        next.add(layerId);
+        return next;
+      });
+    }
+
+    setDb((prev) => ({
+      ...prev,
+      schedules: applyPeriodRangeToSchedules({
+        schedules: prev.schedules,
+        memberId,
+        startDate,
+        endDate,
+        layerId,
+        layers: prev.layers,
+        actorId: currentUser.id,
+      }),
+    }));
+
+    // 해당 멤버·기간에 겹치는 미반영 draft가 있으면 함께 정리
+    setDraftStatusMap((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(next)) {
+        const sepIdx = key.indexOf('::');
+        if (sepIdx === -1) continue;
+        const mId = key.slice(0, sepIdx);
+        const dKey = key.slice(sepIdx + 2);
+        if (mId === memberId && dKey >= startDate && dKey <= endDate) {
+          delete next[key];
+        }
+      }
+      return next;
+    });
+
+    const targetLabel =
+      memberId === COMMON_ROW_ID
+        ? '공통'
+        : db.members.find((m) => m.id === memberId)?.name ?? '본인';
+    const layerLabel =
+      layerId === null
+        ? '일정 해제'
+        : db.layers.find((l) => l.id === layerId)?.name ?? '일정';
+
+    pushToast(`${targetLabel} · ${startDate.slice(5)}~${endDate.slice(5)} (${layerLabel}) 기간반영 완료`);
+  };
+
+  // 확인 팝업에서 [확인] 클릭 시 이번 주 일정 초기화 실행
+  const handleConfirmResetWeek = () => {
+    if (weekCols.length === 0) {
+      setResetConfirmState({ open: false, target: 'me' });
+      return;
+    }
+    const weekStartKey = weekCols[0].dateKey;
+    const weekEndKey = weekCols[weekCols.length - 1].dateKey;
+    const isAll = resetConfirmState.target === 'all' && canResetAllWeek;
+
+    setDb((prev) => ({
+      ...prev,
+      schedules: resetWeekSchedules({
+        schedules: prev.schedules,
+        weekStartKey,
+        weekEndKey,
+        targetMemberId: isAll ? 'ALL' : currentUser.id,
+      }),
+    }));
+
+    setDraftStatusMap((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(next)) {
+        const sepIdx = key.indexOf('::');
+        if (sepIdx === -1) continue;
+        const mId = key.slice(0, sepIdx);
+        const dKey = key.slice(sepIdx + 2);
+        if (
+          dKey >= weekStartKey &&
+          dKey <= weekEndKey &&
+          (isAll || mId === currentUser.id)
+        ) {
+          delete next[key];
+        }
+      }
+      return next;
+    });
+
+    setResetConfirmState({ open: false, target: 'me' });
+    pushToast(
+      isAll
+        ? `이번 주(${weekRangeLabel}) 전 인원 일정이 초기화되었습니다.`
+        : `이번 주(${weekRangeLabel}) 내 일정이 초기화되었습니다.`
+    );
   };
 
   const handleToggleLayer = (layerId: string) => {
@@ -445,7 +586,7 @@ export function App() {
           onLogout={handleLogout}
         />
 
-        {/* 탭 1: 메인 일정 (초밀착 행 + 컬러 펼침 선택 + 하단 반영 바 + 범례) */}
+        {/* 탭 1: 메인 일정 (초밀착 행 + 기간반영 바 + 취소/초기화/반영 액션 바 + 범례) */}
         {activeTab === 'schedule' && (
           <>
             <WeeklyMatrixGrid
@@ -456,6 +597,7 @@ export function App() {
               members={db.members}
               currentUserId={currentUser.id}
               canEditAllRows={canEditAllRows}
+              canResetAllWeek={canResetAllWeek}
               layers={db.layers}
               visibleLayerIds={visibleLayerIds}
               schedules={db.schedules}
@@ -464,6 +606,14 @@ export function App() {
               onSelectDraftStatus={handleSelectDraftStatus}
               onApplyDrafts={handleApplyDrafts}
               onDiscardDrafts={handleDiscardDrafts}
+              onRequestResetMyWeek={() =>
+                setResetConfirmState({ open: true, target: 'me' })
+              }
+              onRequestResetAllWeek={() => {
+                if (!canResetAllWeek) return;
+                setResetConfirmState({ open: true, target: 'all' });
+              }}
+              onApplyPeriodRange={handleApplyPeriodRange}
               onPrevWeek={() => setAnchorDateKey((k) => addDays(k, -7))}
               onNextWeek={() => setAnchorDateKey((k) => addDays(k, 7))}
               onGoToday={() => setAnchorDateKey(getTodayDateKey())}
@@ -515,12 +665,29 @@ export function App() {
           />
         )}
 
-        {/* 탭 3: 설정 */}
+        {/* 탭 3: 게임 (사다리 복불복 + 돌림판 + 일반참석자 비노출 관리자 대시보드) */}
+        {activeTab === 'games' && (
+          <GamesTabView
+            members={db.members}
+            availableTodayMemberIds={availableTodayMemberIds}
+            gameConfig={resolvedGameConfig}
+            isOwnerAdmin={isOwnerAdmin}
+            onUpdateGameConfig={(nextConfig: GameConfig) =>
+              setDb((prev) => ({ ...prev, gameConfig: nextConfig }))
+            }
+            onNotify={pushToast}
+          />
+        )}
+
+        {/* 탭 4: 계산기 (자동계산기 미구현 탭) */}
+        {activeTab === 'calculator' && <CalculatorPlaceholderView />}
+
+        {/* 탭 5: 설정 */}
         {activeTab === 'settings' && (
           <AdminSettingsModal
             snapshot={db}
             currentUser={currentUser}
-            canManageAll={canManageMembers(currentUser)}
+            canManageAll={isOwnerAdmin}
             themeMode={themeMode}
             onToggleTheme={handleToggleTheme}
             onUpdateSettings={(nextSettings: BoardSettings) =>
@@ -562,6 +729,32 @@ export function App() {
           />
         )}
       </div>
+
+      {/* 대시보드 디자인·크기에 맞춘 커스텀 초기화 확인 팝업 */}
+      {resetConfirmState.open && (
+        <ConfirmDialog
+          title={
+            resetConfirmState.target === 'all'
+              ? '전 인원 이번 주 일정 초기화'
+              : '이번 주 일정 초기화'
+          }
+          message={
+            resetConfirmState.target === 'all'
+              ? `이번 주(${weekRangeLabel}) 전 인원의 일정이 초기화됩니다.`
+              : `이번 주(${weekRangeLabel}) 일정이 초기화됩니다.`
+          }
+          subMessage={
+            resetConfirmState.target === 'all'
+              ? '관리자 권한으로 이번 주 전체 일정을 원상태로 되돌리시겠습니까?'
+              : '이번 주에 반영했던 내 일정을 원상태로 되돌리시겠습니까?'
+          }
+          confirmLabel="확인"
+          cancelLabel="취소"
+          variant="danger"
+          onConfirm={handleConfirmResetWeek}
+          onCancel={() => setResetConfirmState({ open: false, target: 'me' })}
+        />
+      )}
 
       {pollCreateState.open && (
         <PollCreateModal

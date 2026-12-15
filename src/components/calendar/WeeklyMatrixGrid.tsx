@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, RotateCcw, X } from 'lucide-react';
+import {
+  CalendarRange,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Users,
+  X,
+} from 'lucide-react';
 import {
   COMMON_ROW_ID,
   type Member,
@@ -7,9 +15,11 @@ import {
   type ScheduleLayer,
 } from '../../types/board';
 import {
+  addDays,
   buildSquareColorBackground,
   computeDailyAvailability,
   getSavedCellPrimaryLayerId,
+  getTodayDateKey,
   isScheduleActiveOnDate,
   makeDraftCellKey,
   type DailyAvailabilitySummary,
@@ -58,6 +68,7 @@ interface WeeklyMatrixGridProps {
   members: Member[];
   currentUserId: string;
   canEditAllRows: boolean;
+  canResetAllWeek: boolean;
   layers: ScheduleLayer[];
   visibleLayerIds: Set<string>;
   schedules: ScheduleItem[];
@@ -70,6 +81,14 @@ interface WeeklyMatrixGridProps {
   ) => void;
   onApplyDrafts: () => void;
   onDiscardDrafts: () => void;
+  onRequestResetMyWeek: () => void;
+  onRequestResetAllWeek: () => void;
+  onApplyPeriodRange: (
+    memberId: string,
+    startDate: string,
+    endDate: string,
+    layerId: string | null
+  ) => void;
   onPrevWeek: () => void;
   onNextWeek: () => void;
   onGoToday: () => void;
@@ -84,6 +103,7 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
   members,
   currentUserId,
   canEditAllRows,
+  canResetAllWeek,
   layers,
   visibleLayerIds,
   schedules,
@@ -92,6 +112,9 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
   onSelectDraftStatus,
   onApplyDrafts,
   onDiscardDrafts,
+  onRequestResetMyWeek,
+  onRequestResetAllWeek,
+  onApplyPeriodRange,
   onPrevWeek,
   onNextWeek,
   onGoToday,
@@ -103,12 +126,25 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     null
   );
 
+  const sortedLayers = layers.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+  const defaultDispatchLayer =
+    sortedLayers.find((l) => l.id === 'layer-dispatch' || l.name.includes('파견')) ??
+    sortedLayers[0];
+
+  const [periodMemberId, setPeriodMemberId] = useState<string>(currentUserId);
+  const [periodStart, setPeriodStart] = useState<string>(() => getTodayDateKey());
+  const [periodEnd, setPeriodEnd] = useState<string>(() =>
+    addDays(getTodayDateKey(), 13)
+  );
+  const [periodLayerId, setPeriodLayerId] = useState<string>(
+    () => defaultDispatchLayer?.id ?? ''
+  );
+
   const sectionRef = useRef<HTMLElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const pressRef = useRef<PressSession | null>(null);
   const suppressClickRef = useRef<boolean>(false);
 
-  const sortedLayers = layers.slice().sort((a, b) => a.sortOrder - b.sortOrder);
   const layerMap = new Map(layers.map((l) => [l.id, l]));
 
   const activeMembers = members
@@ -123,13 +159,14 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
     [canEditAllRows, currentUserId]
   );
 
-  // 주간 또는 사용자 변경 시 팝오버·범위 초기화
+  // 주간 또는 사용자 변경 시 팝오버·범위·기간대상 초기화
   useEffect(() => {
     if (selectedColKey && !weekCols.some((c) => c.dateKey === selectedColKey)) {
       setSelectedColKey(null);
     }
     setFanout(null);
     setRangeSelection(null);
+    setPeriodMemberId(currentUserId);
   }, [weekCols, currentUserId]);
 
   // 바깥 영역 터치 시 펼쳐진 팔레트 및 범위 선택 닫기
@@ -162,7 +199,7 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
         document.documentElement.getBoundingClientRect();
 
       const itemCount = sortedLayers.length + 1;
-      const estWidth = itemCount * 46 + 14;
+      const estWidth = itemCount * 41 + 14;
       const estHeight = hasRangeCaption ? 78 : 56;
 
       const centerX = (anchorLeft + anchorRight) / 2;
@@ -707,52 +744,184 @@ export const WeeklyMatrixGrid: React.FC<WeeklyMatrixGridProps> = ({
           })}
         </div>
 
-        {/* 1주일 상태를 채운 뒤 적용하는 하단 [반영] 바 */}
+        {/* 캘린더와 반영 버튼 사이: 장기파견·연속일정 기간반영 바 */}
+        <div className="period-apply-box" aria-label="장기파견 및 기간반영">
+          <div className="period-apply-row">
+            <span className="period-apply-badge">
+              <CalendarRange size={11} />
+              <span>기간반영</span>
+            </span>
+
+            <input
+              id="period-start-date"
+              type="date"
+              className="period-date-input"
+              value={periodStart}
+              onChange={(e) => {
+                const nextStart = e.target.value;
+                setPeriodStart(nextStart);
+                if (periodEnd < nextStart) setPeriodEnd(nextStart);
+              }}
+              aria-label="기간 시작일"
+            />
+            <span className="period-tilde">~</span>
+            <input
+              id="period-end-date"
+              type="date"
+              className="period-date-input"
+              min={periodStart}
+              value={periodEnd}
+              onChange={(e) => setPeriodEnd(e.target.value)}
+              aria-label="기간 종료일"
+            />
+          </div>
+
+          <div className="period-apply-row">
+            {canEditAllRows ? (
+              <select
+                id="period-member-select"
+                className="period-select"
+                value={periodMemberId}
+                onChange={(e) => setPeriodMemberId(e.target.value)}
+                aria-label="기간반영 대상"
+              >
+                {activeMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.id === currentUserId ? `${m.name} (나)` : m.name}
+                  </option>
+                ))}
+                {showCommonRow && <option value={COMMON_ROW_ID}>공통</option>}
+              </select>
+            ) : (
+              <span className="period-me-chip">
+                {activeMembers.find((m) => m.id === currentUserId)?.name ?? '본인'}
+              </span>
+            )}
+
+            <div className="period-status-wrap">
+              <span
+                className="period-status-dot"
+                style={{
+                  backgroundColor:
+                    periodLayerId === '__CLEAR__'
+                      ? 'var(--square-empty)'
+                      : layerMap.get(periodLayerId)?.colorHex ?? 'var(--primary)',
+                }}
+              />
+              <select
+                id="period-layer-select"
+                className="period-select period-select--grow"
+                value={periodLayerId}
+                onChange={(e) => setPeriodLayerId(e.target.value)}
+                aria-label="기간반영 상태 선택"
+              >
+                {sortedLayers.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+                <option value="__CLEAR__">비움 (일정 해제)</option>
+              </select>
+            </div>
+
+            <button
+              id="btn-apply-period"
+              type="button"
+              className="btn btn-primary btn-xs"
+              onClick={() => {
+                if (!periodStart || !periodEnd) {
+                  onNotify('시작일과 종료일을 선택해 주세요.');
+                  return;
+                }
+                if (periodEnd < periodStart) {
+                  onNotify('종료일은 시작일 이후여야 합니다.');
+                  return;
+                }
+                const targetId = canEditAllRows ? periodMemberId : currentUserId;
+                const resolvedLayer =
+                  periodLayerId === '__CLEAR__' ? null : periodLayerId;
+                setFanout(null);
+                setRangeSelection(null);
+                onApplyPeriodRange(targetId, periodStart, periodEnd, resolvedLayer);
+              }}
+            >
+              <span>기간반영</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 설명 텍스트를 제거한 버튼 전용 액션 바: [취소] [초기화] [전체 초기화(일반 비활성)] | [반영] */}
         <div
           className={`apply-draft-bar ${draftCount > 0 ? 'apply-draft-bar--dirty' : ''}`}
         >
-          <span
-            className={`apply-draft-info ${
-              draftCount > 0 ? 'apply-draft-info--dirty' : ''
-            }`}
-          >
-            {draftCount > 0
-              ? `변경 상태 ${draftCount}건 선택됨`
-              : '칸 탭(1일) 또는 꾹 눌러 옆으로 드래그(연속) 후 반영'}
-          </span>
-
-          <div className="apply-draft-actions">
-            {draftCount > 0 && (
-              <button
-                id="btn-discard-draft"
-                type="button"
-                className="btn btn-secondary btn-xs"
-                onClick={() => {
-                  setFanout(null);
-                  setRangeSelection(null);
-                  onDiscardDrafts();
-                }}
-              >
-                <RotateCcw size={11} />
-                <span>취소</span>
-              </button>
-            )}
-
+          <div className="apply-left-btns">
             <button
-              id="btn-apply-draft"
+              id="btn-discard-draft"
               type="button"
-              className="btn btn-primary btn-xs"
+              className="btn btn-secondary btn-xs"
               disabled={draftCount === 0}
               onClick={() => {
                 setFanout(null);
                 setRangeSelection(null);
-                onApplyDrafts();
+                onDiscardDrafts();
               }}
+              title="반영 전 임시 선택한 변경 취소"
             >
-              <Check size={12} />
-              <span>{draftCount > 0 ? `반영 (${draftCount})` : '반영'}</span>
+              <X size={11} />
+              <span>취소</span>
+            </button>
+
+            <button
+              id="btn-reset-my-week"
+              type="button"
+              className="btn btn-secondary btn-xs"
+              onClick={() => {
+                setFanout(null);
+                setRangeSelection(null);
+                onRequestResetMyWeek();
+              }}
+              title="이번 주 내 일정 초기화"
+            >
+              <RotateCcw size={11} />
+              <span>초기화</span>
+            </button>
+
+            <button
+              id="btn-reset-all-week"
+              type="button"
+              className="btn btn-danger btn-xs"
+              disabled={!canResetAllWeek}
+              onClick={() => {
+                if (!canResetAllWeek) return;
+                setFanout(null);
+                setRangeSelection(null);
+                onRequestResetAllWeek();
+              }}
+              title={
+                canResetAllWeek
+                  ? '이번 주 전 인원 일정 초기화 (관리자 전용)'
+                  : '관리자 전용 기능입니다'
+              }
+            >
+              <Users size={11} />
+              <span>전체 초기화</span>
             </button>
           </div>
+
+          <button
+            id="btn-apply-draft"
+            type="button"
+            className="btn btn-primary btn-xs"
+            disabled={draftCount === 0}
+            onClick={() => {
+              setFanout(null);
+              setRangeSelection(null);
+              onApplyDrafts();
+            }}
+          >
+            <Check size={12} />
+            <span>{draftCount > 0 ? `반영 (${draftCount})` : '반영'}</span>
+          </button>
         </div>
       </div>
 
