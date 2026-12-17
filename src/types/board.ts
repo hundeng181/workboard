@@ -52,13 +52,19 @@ export interface ScheduleItem {
 }
 
 export type PollFormat = 'check' | 'input_settlement';
-export type PollCategory = 'notice' | 'dutch' | 'attend' | 'collect';
+export type PollCategory =
+  | 'summary' // 종합
+  | 'vote'    // 투표
+  | 'dutch'   // N빵
+  | 'notice'  // 레거시 호환 (-> 종합)
+  | 'attend'  // 레거시 호환 (-> 투표)
+  | 'collect'; // 레거시 호환 (-> 종합)
 export type CheckState = 'unchecked' | 'done' | 'exempt';
 
 export interface PollResponse {
   memberId: string;
-  status: CheckState;   // 미참여(unchecked) | 참여완료(done) | 제외(exempt)
-  textValue?: string;
+  status: CheckState;   // 미참여(unchecked) | 완료(done) | 제외(exempt)
+  textValue?: string;   // 투표 선택지 응답 또는 메모
   isPaid?: boolean;
   updatedAt: string;
 }
@@ -67,7 +73,8 @@ export interface PollItem {
   id: string;
   category?: PollCategory;
   title: string;
-  description?: string;
+  description?: string; // 무슨 종합이고 어떻게 참여하는지 상세 안내
+  voteOptions?: string[]; // '투표' 프리셋 선택지 목록 (선택)
   format: PollFormat;
   deadline: string;
   requireSettlement?: boolean;
@@ -87,6 +94,7 @@ export interface PollTemplate {
   name: string;
   title: string;
   description?: string;
+  voteOptions?: string[];
   format: PollFormat;
   requireSettlement?: boolean;
   accountInfo?: string;

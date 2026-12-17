@@ -1,8 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Copy,
   CreditCard,
   Edit3,
+  FileText,
   MoreVertical,
   Plus,
   Trash2,
@@ -11,7 +16,6 @@ import {
 } from 'lucide-react';
 import type {
   Member,
-  PollCategory,
   PollItem,
   PollResponse,
   PollTemplate,
@@ -19,23 +23,47 @@ import type {
 import { evaluatePollCompletion } from '../../services/botService';
 
 export type PollSortMode = 'deadline_asc' | 'created_desc' | 'my_included';
+export type CanonicalPollPreset = 'summary' | 'vote' | 'dutch';
 
-interface CategoryMeta {
+interface PresetMeta {
   label: string;
   headerClass: string;
+  defaultGuide: string;
 }
 
-const CATEGORY_META: Record<PollCategory, CategoryMeta> = {
-  notice: { label: '공지확인', headerClass: 'poll-preset-header--notice' },
-  dutch: { label: '더치페이', headerClass: 'poll-preset-header--dutch' },
-  attend: { label: '참석조사', headerClass: 'poll-preset-header--attend' },
-  collect: { label: '신청취합', headerClass: 'poll-preset-header--collect' },
+const PRESET_META: Record<CanonicalPollPreset, PresetMeta> = {
+  summary: {
+    label: '종합',
+    headerClass: 'poll-preset-header--summary',
+    defaultGuide:
+      '안내된 공지 내용을 확인하거나 해당 항목을 수행한 뒤 하단 [미참여] 배지를 눌러 완료로 변경해 주세요. 대상이 아니면 [제외]를 눌러주세요.',
+  },
+  vote: {
+    label: '투표',
+    headerClass: 'poll-preset-header--vote',
+    defaultGuide:
+      '아래 투표 선택지 중 본인의 의견을 누르면 자동으로 완료 처리됩니다. 대상이 아니면 [제외]를 눌러주세요.',
+  },
+  dutch: {
+    label: 'N빵',
+    headerClass: 'poll-preset-header--dutch',
+    defaultGuide:
+      '정산 계좌를 복사해 1인 금액을 송금한 뒤 하단 [미참여] 배지를 눌러 완료로 변경해 주세요.',
+  },
 };
 
-function resolvePollCategory(poll: PollItem): PollCategory {
-  if (poll.category && CATEGORY_META[poll.category]) return poll.category;
+export function resolvePollPreset(poll: PollItem): CanonicalPollPreset {
+  if (poll.category === 'dutch') return 'dutch';
+  if (poll.category === 'vote' || poll.category === 'attend') return 'vote';
+  if (
+    poll.category === 'summary' ||
+    poll.category === 'notice' ||
+    poll.category === 'collect'
+  ) {
+    return 'summary';
+  }
   if (poll.requireSettlement) return 'dutch';
-  return 'notice';
+  return 'summary';
 }
 
 function formatDeadlineDateTime(iso: string): string {
@@ -48,6 +76,48 @@ function formatDeadlineDateTime(iso: string): string {
   return `${mm}.${dd} ${hh}:${min}`;
 }
 
+function computeRemainingTimeInfo(
+  deadlineIso: string,
+  nowMs: number
+): {
+  label: string;
+  tone: 'normal' | 'urgent' | 'expired';
+} {
+  const targetMs = new Date(deadlineIso).getTime();
+  if (Number.isNaN(targetMs)) {
+    return { label: '기한 미정', tone: 'normal' };
+  }
+
+  const diffMs = targetMs - nowMs;
+  if (diffMs <= 0) {
+    return { label: '마감됨 (기한 종료)', tone: 'expired' };
+  }
+
+  const totalMinutes = Math.max(1, Math.ceil(diffMs / 60000));
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const mins = totalMinutes % 60;
+
+  if (days >= 1) {
+    return {
+      label: hours > 0 ? `${days}일 ${hours}시간 남음` : `${days}일 남음`,
+      tone: 'normal',
+    };
+  }
+
+  if (hours >= 1) {
+    return {
+      label: `${hours}시간 ${mins}분 남음`,
+      tone: hours < 3 ? 'urgent' : 'normal',
+    };
+  }
+
+  return {
+    label: `${mins}분 남음 (마감 임박)`,
+    tone: 'urgent',
+  };
+}
+
 interface PollsSidebarProps {
   polls: PollItem[];
   templates: PollTemplate[];
@@ -57,7 +127,11 @@ interface PollsSidebarProps {
   canSendReminders: boolean;
   onOpenCreateModal: (template?: PollTemplate) => void;
   onOpenEditModal: (poll: PollItem) => void;
-  onUpdateResponse: (pollId: string, memberId: string, next: Partial<PollResponse>) => void;
+  onUpdateResponse: (
+    pollId: string,
+    memberId: string,
+    next: Partial<PollResponse>
+  ) => void;
   onTriggerKakaoReminder: (poll: PollItem) => void;
   onDeletePoll: (pollId: string) => void;
   onNotify: (msg: string) => void;
@@ -77,8 +151,19 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
 }) => {
   const [sortMode, setSortMode] = useState<PollSortMode>('deadline_asc');
   const [openMenuPollId, setOpenMenuPollId] = useState<string | null>(null);
-  const [peekMembersPollId, setPeekMembersPollId] = useState<string | null>(null);
+  const [expandedPollIds, setExpandedPollIds] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  // 남은 시간 실시간 갱신 (30초 간격)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   // 바깥 클릭 시 열려있는 세로점 3개(⋮) 메뉴 닫기
   useEffect(() => {
@@ -93,6 +178,19 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [openMenuPollId]);
 
+  const toggleExpandPoll = (pollId: string) => {
+    setNowMs(Date.now());
+    setExpandedPollIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(pollId)) {
+        next.delete(pollId);
+      } else {
+        next.add(pollId);
+      }
+      return next;
+    });
+  };
+
   const sortedPolls = useMemo(() => {
     const activeList = polls.filter((p) => !p.isArchived);
 
@@ -104,11 +202,11 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
 
-      // 본인 포함순 ('my_included'):
-      // 본인이 제외('exempt')되지 않고 대상자에 포함된 항목을 우선 배치 (미참여 -> 참여완료 -> 제외됨 순)
+      // 본인 포함순 ('my_included'): 미참여 -> 완료 -> 제외됨 순
       const myA = a.responses[currentUser.id]?.status ?? 'unchecked';
       const myB = b.responses[currentUser.id]?.status ?? 'unchecked';
-      const rankOf = (st: string) => (st === 'unchecked' ? 0 : st === 'done' ? 1 : 2);
+      const rankOf = (st: string) =>
+        st === 'unchecked' ? 0 : st === 'done' ? 1 : 2;
       const diff = rankOf(myA) - rankOf(myB);
       if (diff !== 0) return diff;
       return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
@@ -165,7 +263,7 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
         )}
       </div>
 
-      {/* 각 항목 외곽선 구분 및 위·아래 4mm 이상(18px) 이격된 통일 프리셋 그리드 */}
+      {/* 각 항목 외곽선 구분 및 위·아래 4mm 이상(18px) 이격된 통일 프리셋(종합/투표/N빵) 그리드 */}
       {sortedPolls.length === 0 ? (
         <div
           className="section-card"
@@ -181,8 +279,8 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
       ) : (
         <div ref={listRef} className="polls-cards-stack">
           {sortedPolls.map((poll) => {
-            const cat = resolvePollCategory(poll);
-            const meta = CATEGORY_META[cat];
+            const preset = resolvePollPreset(poll);
+            const meta = PRESET_META[preset];
             const metrics = evaluatePollCompletion(poll, members);
             const myResp: PollResponse = poll.responses[currentUser.id] ?? {
               memberId: currentUser.id,
@@ -192,12 +290,27 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
             };
 
             const isDutchActive = Boolean(
-              poll.requireSettlement && poll.accountInfo && poll.accountInfo.trim()
+              (preset === 'dutch' || poll.requireSettlement) &&
+                poll.accountInfo &&
+                poll.accountInfo.trim()
             );
             const isExempt = myResp.status === 'exempt';
             const isDone = myResp.status === 'done';
             const isMenuOpen = openMenuPollId === poll.id;
-            const isPeekOpen = peekMembersPollId === poll.id;
+            const isExpanded = expandedPollIds.has(poll.id);
+
+            const remainInfo = computeRemainingTimeInfo(poll.deadline, nowMs);
+            const effectiveDesc =
+              poll.description && poll.description.trim()
+                ? poll.description.trim()
+                : meta.defaultGuide;
+
+            const voteChoices =
+              preset === 'vote'
+                ? poll.voteOptions && poll.voteOptions.length > 0
+                  ? poll.voteOptions
+                  : ['찬성 / 참석', '반대 / 불참']
+                : [];
 
             const handleToggleMyParticipation = () => {
               const nextDone = !isDone;
@@ -207,9 +320,27 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
               });
               onNotify(
                 nextDone
-                  ? `「${poll.title}」 참여 완료로 변경됨`
-                  : `「${poll.title}」 미참여로 변경됨`
+                  ? `「${poll.title}」 완료로 변경됨`
+                  : `「${poll.title}」 미완료로 변경됨`
               );
+            };
+
+            const handleSelectVoteOption = (optionLabel: string) => {
+              const alreadySame =
+                isDone && myResp.textValue === optionLabel;
+              if (alreadySame) {
+                onUpdateResponse(poll.id, currentUser.id, {
+                  status: 'unchecked',
+                  textValue: undefined,
+                });
+                onNotify(`「${poll.title}」 투표 선택이 해제되었습니다.`);
+              } else {
+                onUpdateResponse(poll.id, currentUser.id, {
+                  status: 'done',
+                  textValue: optionLabel,
+                });
+                onNotify(`「${optionLabel}」 항목으로 투표 완료되었습니다.`);
+              }
             };
 
             const handleToggleExempt = () => {
@@ -235,9 +366,27 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
             };
 
             return (
-              <article key={poll.id} className="poll-preset-card">
-                {/* 1줄차: 유형별 하이라이트 헤더 (좌: 구분 표시 + 이름 / 우측 끝: 마감일·시간) */}
-                <div className={`poll-preset-header ${meta.headerClass}`}>
+              <article
+                key={poll.id}
+                data-poll-card-id={poll.id}
+                className={`poll-preset-card ${
+                  isExpanded ? 'poll-preset-card--expanded' : ''
+                }`}
+              >
+                {/* 1줄차: 유형별 하이라이트 헤더 (클릭 시 펼침/접힘) */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isExpanded}
+                  className={`poll-preset-header ${meta.headerClass}`}
+                  onClick={() => toggleExpandPoll(poll.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleExpandPoll(poll.id);
+                    }
+                  }}
+                >
                   <div className="poll-header-left">
                     <span className="poll-cat-highlight">{meta.label}</span>
                     <h3 className="poll-header-title" title={poll.title}>
@@ -245,29 +394,40 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
                     </h3>
                   </div>
 
-                  <span className="poll-header-deadline">
-                    {formatDeadlineDateTime(poll.deadline)}
-                  </span>
+                  <div className="poll-header-right">
+                    <span className="poll-header-deadline">
+                      {formatDeadlineDateTime(poll.deadline)}
+                    </span>
+                    <span className="poll-expand-chevron" aria-hidden="true">
+                      {isExpanded ? (
+                        <ChevronUp size={14} />
+                      ) : (
+                        <ChevronDown size={14} />
+                      )}
+                    </span>
+                  </div>
                 </div>
 
-                {/* 2줄차: 모든 프리셋이 동일한 하단 바
-                    [참여현황 6/8] [본인 참여 하이라이트 배지] | [계좌(활성/비활성)] [제외] [⋮ 관리자 메뉴] */}
+                {/* 2줄차: 통일 프리셋 컨트롤 바 */}
                 <div className="poll-preset-footer">
                   <div className="poll-footer-left">
                     <button
                       type="button"
-                      className="poll-ratio-chip"
-                      onClick={() =>
-                        setPeekMembersPollId((prev) =>
-                          prev === poll.id ? null : poll.id
-                        )
-                      }
-                      title="클릭하여 인원별 참여 현황 보기"
+                      className={`poll-ratio-chip ${
+                        isExpanded ? 'poll-ratio-chip--open' : ''
+                      }`}
+                      onClick={() => toggleExpandPoll(poll.id)}
+                      title="클릭하여 명단 및 상세 설명 펼치기"
                     >
                       <Users size={11} style={{ color: 'var(--text-muted)' }} />
                       <span>
                         {metrics.participatedCount}/{metrics.targetCount}
                       </span>
+                      {isExpanded ? (
+                        <ChevronUp size={11} />
+                      ) : (
+                        <ChevronDown size={11} />
+                      )}
                     </button>
 
                     <button
@@ -280,7 +440,7 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
                             ? 'my-participation-badge--exempt'
                             : 'my-participation-badge--unchecked'
                       }`}
-                      title="클릭하여 본인 참여 상태 전환"
+                      title="클릭하여 본인 완료 상태 전환"
                     >
                       {isDone ? (
                         <>
@@ -306,7 +466,7 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
                       title={
                         isDutchActive
                           ? `정산 계좌 복사 (${poll.accountInfo})`
-                          : '더치페이 항목이 아닙니다'
+                          : 'N빵 정산 항목이 아닙니다'
                       }
                     >
                       <CreditCard size={11} />
@@ -388,37 +548,131 @@ export const PollsSidebar: React.FC<PollsSidebarProps> = ({
                   </div>
                 </div>
 
-                {/* 참여현황(6/8) 클릭 시 열람 가능한 간결한 명단 */}
-                {isPeekOpen && (
-                  <div className="poll-members-peek">
-                    {metrics.eligibleMembers.map((m) => {
-                      const st = poll.responses[m.id]?.status ?? 'unchecked';
-                      return (
-                        <span
-                          key={m.id}
-                          style={{
-                            padding: '2px 6px',
-                            borderRadius: 4,
-                            background:
-                              st === 'done'
-                                ? 'var(--success-soft)'
-                                : st === 'exempt'
-                                  ? 'var(--bg-subtle)'
-                                  : 'var(--warning-soft)',
-                            color:
-                              st === 'done'
-                                ? 'var(--success)'
-                                : st === 'exempt'
-                                  ? 'var(--text-muted)'
-                                  : 'var(--warning)',
-                            fontWeight: 600,
-                          }}
-                        >
-                          {m.name}{' '}
-                          {st === 'done' ? '✓' : st === 'exempt' ? '제외' : '미참여'}
+                {/* 펼침 상세 2단 그리드:
+                    [좌측: 인원 세로 명단 + 옆에 완료/미완료 여부] | [우측 그리드: 남은 시간 + 무슨 종합이고 어떻게 하는지 설명] */}
+                {isExpanded && (
+                  <div className="poll-expanded-grid">
+                    {/* 좌측: 참여 인원 세로 명단 및 완료/미완료 상태 */}
+                    <div className="poll-expanded-left">
+                      <div className="poll-pane-label">
+                        <span>인원 현황</span>
+                        <span className="poll-pane-subcount">
+                          완료 {metrics.participatedCount}/{metrics.targetCount}
                         </span>
-                      );
-                    })}
+                      </div>
+
+                      <ul className="poll-member-vlist">
+                        {metrics.eligibleMembers.map((m) => {
+                          const resp = poll.responses[m.id];
+                          const st = resp?.status ?? 'unchecked';
+                          const isMe = m.id === currentUser.id;
+                          return (
+                            <li
+                              key={m.id}
+                              className={`poll-member-vrow ${
+                                isMe ? 'poll-member-vrow--me' : ''
+                              }`}
+                            >
+                              <span className="poll-member-vname">
+                                {m.name}
+                                {isMe && <em className="poll-me-dot">나</em>}
+                              </span>
+
+                              <span
+                                className={`poll-st-tag ${
+                                  st === 'done'
+                                    ? 'poll-st-tag--done'
+                                    : st === 'exempt'
+                                      ? 'poll-st-tag--exempt'
+                                      : 'poll-st-tag--pending'
+                                }`}
+                              >
+                                {st === 'done'
+                                  ? '완료'
+                                  : st === 'exempt'
+                                    ? '제외'
+                                    : '미완료'}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+
+                    {/* 우측: 남은 시간 그리드 + 종합 설명 및 참여 방법 그리드 */}
+                    <div className="poll-expanded-right">
+                      {/* 1) 완료까지 남은 시간 표시 셀 */}
+                      <div
+                        className={`poll-remain-box poll-remain-box--${remainInfo.tone}`}
+                      >
+                        <div className="poll-remain-head">
+                          <Clock size={11} />
+                          <span>완료까지 남은 시간</span>
+                        </div>
+                        <div className="poll-remain-value">{remainInfo.label}</div>
+                      </div>
+
+                      {/* 2) 무슨 종합이고 어떻게 하는지 설명 그리드 셀 */}
+                      <div className="poll-desc-box">
+                        <div className="poll-pane-label">
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <FileText size={11} />
+                            <span>설명 · 참여 방법</span>
+                          </span>
+                        </div>
+                        <p className="poll-desc-text">{effectiveDesc}</p>
+
+                        {/* 투표 프리셋일 경우 우측 그리드 안에서 바로 투표 선택 가능 */}
+                        {preset === 'vote' && voteChoices.length > 0 && (
+                          <div className="poll-vote-choices">
+                            {voteChoices.map((opt) => {
+                              const voteCount = metrics.eligibleMembers.filter(
+                                (m) =>
+                                  poll.responses[m.id]?.status === 'done' &&
+                                  poll.responses[m.id]?.textValue === opt
+                              ).length;
+                              const isMyChoice =
+                                isDone && myResp.textValue === opt;
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  disabled={isExempt}
+                                  className={`poll-vote-opt-btn ${
+                                    isMyChoice ? 'poll-vote-opt-btn--selected' : ''
+                                  }`}
+                                  onClick={() => handleSelectVoteOption(opt)}
+                                >
+                                  <span className="poll-vote-opt-label">
+                                    {isMyChoice ? `✓ ${opt}` : opt}
+                                  </span>
+                                  <span className="poll-vote-opt-count">
+                                    {voteCount}명
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* N빵 프리셋일 경우 정산 계좌·금액 안내 및 원탭 복사 */}
+                        {isDutchActive && poll.accountInfo && (
+                          <div className="poll-account-detail-box">
+                            <span className="poll-account-detail-text">
+                              {poll.accountInfo}
+                            </span>
+                            <button
+                              type="button"
+                              className="poll-account-copy-chip"
+                              onClick={handleCopyAccount}
+                            >
+                              <Copy size={10} />
+                              <span>복사</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
               </article>

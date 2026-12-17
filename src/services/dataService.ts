@@ -53,6 +53,7 @@ const STOCK_SCHEDULE_IDS = new Set<string>([
 ]);
 
 const STOCK_POLL_ID_SIGNATURES = new Set<string>([
+  'poll-dutch|poll-summary|poll-vote',
   'poll-attend|poll-collect|poll-dutch|poll-notice',
   'poll-1|poll-2',
 ]);
@@ -230,8 +231,75 @@ export function upgradeSnapshotNonDestructive(
       ? parsed.layers
       : fallbackSeed.layers;
 
+  const templates = (() => {
+    if (!Array.isArray(parsed.templates) || parsed.templates.length === 0) {
+      return fallbackSeed.templates;
+    }
+    const tplSig = parsed.templates
+      .map((t) => `${t.id}:${t.name}`)
+      .join('|');
+    // 사용자가 수정하지 않은 구버전 기본 4개 템플릿이면 신규 3개 기본 프리셋(종합/투표/N빵)으로 자동 갱신
+    if (tplSig === 'tpl-1:공지 확인|tpl-2:더치페이 정산|tpl-3:참석 조사|tpl-4:수요·신청') {
+      return fallbackSeed.templates;
+    }
+    return parsed.templates;
+  })();
+
+  const polls = (() => {
+    if (!Array.isArray(parsed.polls)) {
+      return fallbackSeed.polls;
+    }
+    const pollTitleSig = parsed.polls
+      .map((p) => `${p.id}:${p.title}`)
+      .join('|');
+    if (
+      pollTitleSig ===
+      'poll-notice:이번 주 보안·시설 점검 확인|poll-dutch:금요일 점심 단체주문 정산|poll-attend:월말 팀 저녁 모임 참석 조사|poll-collect:신규 사무용품·비품 수요 신청'
+    ) {
+      const oldNotice = parsed.polls.find((p) => p.id === 'poll-notice');
+      const oldDutch = parsed.polls.find((p) => p.id === 'poll-dutch');
+      const oldAttend = parsed.polls.find((p) => p.id === 'poll-attend');
+      return fallbackSeed.polls.map((seedPoll) => {
+        if (seedPoll.id === 'poll-summary' && oldNotice) {
+          return {
+            ...seedPoll,
+            deadline: oldNotice.deadline,
+            responses: oldNotice.responses,
+          };
+        }
+        if (seedPoll.id === 'poll-dutch' && oldDutch) {
+          return {
+            ...seedPoll,
+            deadline: oldDutch.deadline,
+            accountInfo: oldDutch.accountInfo || seedPoll.accountInfo,
+            responses: oldDutch.responses,
+          };
+        }
+        if (seedPoll.id === 'poll-vote' && oldAttend) {
+          return {
+            ...seedPoll,
+            deadline: oldAttend.deadline,
+            responses: Object.fromEntries(
+              Object.entries(oldAttend.responses).map(([mId, resp]) => [
+                mId,
+                {
+                  ...resp,
+                  textValue:
+                    resp.textValue ??
+                    (resp.status === 'done' ? '참석 (고기·회식)' : undefined),
+                },
+              ])
+            ),
+          };
+        }
+        return seedPoll;
+      });
+    }
+    return parsed.polls;
+  })();
+
   return {
-    version: 8,
+    version: 9,
     exportedAt: parsed.exportedAt || new Date().toISOString(),
     settings: {
       ...fallbackSeed.settings,
@@ -240,10 +308,8 @@ export function upgradeSnapshotNonDestructive(
     members,
     layers,
     schedules: Array.isArray(parsed.schedules) ? parsed.schedules : [],
-    polls: Array.isArray(parsed.polls) ? parsed.polls : fallbackSeed.polls,
-    templates: Array.isArray(parsed.templates)
-      ? parsed.templates
-      : fallbackSeed.templates,
+    polls,
+    templates,
     reminderQueue: Array.isArray(parsed.reminderQueue) ? parsed.reminderQueue : [],
     botHeartbeat: parsed.botHeartbeat
       ? { ...fallbackSeed.botHeartbeat, ...parsed.botHeartbeat }
