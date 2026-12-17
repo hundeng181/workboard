@@ -1,6 +1,12 @@
 export type UserRole = 'owner' | 'sub_admin' | 'member';
 export type ThemeMode = 'light' | 'dark';
-export type AppTab = 'schedule' | 'polls' | 'games' | 'calculator' | 'settings';
+export type AppTab =
+  | 'schedule'
+  | 'polls'
+  | 'places'
+  | 'games'
+  | 'calculator'
+  | 'settings';
 
 export interface SubAdminPermissions {
   canEditSchedules: boolean;
@@ -111,12 +117,39 @@ export interface BotHeartbeat {
   pollIntervalSec: number;
 }
 
+export type PlaceCategory =
+  | '한식'
+  | '중식'
+  | '일식'
+  | '양식'
+  | '고기·회식'
+  | '분식·간편'
+  | '카페·디저트'
+  | '기타';
+
+export interface PlaceItem {
+  id: string;
+  name: string;             // 맛집 상호명
+  category: PlaceCategory;  // 음식 분류
+  featureNote: string;      // 간단한 특징 (대표 메뉴, 주차, 웨이팅 팁 등)
+  lat: number;
+  lng: number;
+  addressHint?: string;     // 동네/역/위치 메모 (선택)
+  naverMapUrl?: string;     // 네이버 지도 공유 링크 (선택)
+  createdBy: string;        // 마킹한 멤버 ID
+  createdByName: string;    // 마킹한 멤버 이름 (마커·카드에 항상 표시)
+  likes?: string[];         // 추천·공감 누른 멤버 ID 목록
+  createdAt: string;
+}
+
 export interface BoardSettings {
   boardName: string;        // 예: 워크보드
   weekStartsOn: 0 | 1;      // 1 = 월요일 시작, 0 = 일요일 시작
   showCommonRow: boolean;   // 상단 '공통' 행 표시 여부
   boardWebUrl: string;
   kakaoTargetRoom: string;  // 예: 팀 공지방
+  naverMapClientId?: string; // 네이버 클라우드 Maps Web Dynamic Map Client ID (ncpKeyId)
+  mapDefaultCenter?: { lat: number; lng: number; zoom?: number };
 }
 
 export interface GameConfig {
@@ -138,4 +171,5 @@ export interface BoardDatabaseSnapshot {
   reminderQueue: ReminderQueueItem[];
   botHeartbeat: BotHeartbeat;
   gameConfig?: GameConfig;
+  places?: PlaceItem[];
 }

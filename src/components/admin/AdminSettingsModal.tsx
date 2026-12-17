@@ -20,6 +20,7 @@ import type {
   UserRole,
 } from '../../types/board';
 import { isPlaceholderEmail } from '../../services/authService';
+import { parseNaverClientKeyInput } from '../../utils/naverMapLoader';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
 interface AdminSettingsViewProps {
@@ -633,6 +634,36 @@ export const AdminSettingsModal: React.FC<AdminSettingsViewProps> = ({
                 <span>상단 [공통] 행 표시</span>
               </label>
             </div>
+          </div>
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="settings-naver-map-key">
+              네이버 지도 Client ID (맛집 탭 Web Dynamic Map)
+            </label>
+            <input
+              id="settings-naver-map-key"
+              type="text"
+              className="input-field"
+              disabled={!canManageAll}
+              placeholder="NCP Maps Client ID (ncpKeyId) 입력 시 전 팀원 자동 적용"
+              value={snapshot.settings.naverMapClientId ?? ''}
+              onChange={(e) => {
+                const parsed = parseNaverClientKeyInput(e.target.value);
+                onUpdateSettings({
+                  ...snapshot.settings,
+                  naverMapClientId: parsed.clientId,
+                });
+              }}
+            />
+            <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+              NCP 콘솔 Services &gt; Maps &gt; Web 서비스 URL에{' '}
+              <code>
+                {typeof window !== 'undefined'
+                  ? window.location.origin
+                  : 'https://hundeng181.github.io'}
+              </code>{' '}
+              등록 후 Client ID 입력
+            </span>
           </div>
 
           {snapshot.templates.length > 0 && canManageAll && (

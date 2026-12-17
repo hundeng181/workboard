@@ -7,6 +7,7 @@ import {
   type BoardSettings,
   type GameConfig,
   type Member,
+  type PlaceItem,
   type PollItem,
   type PollResponse,
   type PollTemplate,
@@ -67,6 +68,7 @@ import { WeeklyMatrixGrid } from './components/calendar/WeeklyMatrixGrid';
 import { LayerToggleBar } from './components/layers/LayerToggleBar';
 import { PollsSidebar } from './components/sidebar/PollsSidebar';
 import { PollCreateModal } from './components/sidebar/PollCreateModal';
+import { PlacesTabView } from './components/places/PlacesTabView';
 import { GamesTabView } from './components/games/GamesTabView';
 import { CalculatorPlaceholderView } from './components/calculator/CalculatorPlaceholderView';
 import { ConfirmDialog } from './components/common/ConfirmDialog';
@@ -1001,7 +1003,58 @@ export function App() {
           />
         )}
 
-        {/* 탭 3: 게임 (누구나 참석자 체크 + 관리자 최대 참석자 지정 + 카톡 공유) */}
+        {/* 탭 3: 맛집 (네이버 지도 연동 + 팀원별 마커 표시 및 간단한 특징 공유) */}
+        {activeTab === 'places' && (
+          <PlacesTabView
+            places={db.places ?? []}
+            members={db.members}
+            currentUser={currentUser}
+            settings={db.settings}
+            isOwnerAdmin={isOwnerAdmin}
+            canManagePlaces={
+              currentUser.role === 'owner' || currentUser.role === 'sub_admin'
+            }
+            onSavePlace={(savedPlace: PlaceItem) => {
+              setDb((prev) => {
+                const list = prev.places ?? [];
+                const exists = list.some((p) => p.id === savedPlace.id);
+                const nextPlaces = exists
+                  ? list.map((p) => (p.id === savedPlace.id ? savedPlace : p))
+                  : [savedPlace, ...list];
+                return { ...prev, places: nextPlaces };
+              });
+            }}
+            onDeletePlace={(placeId: string) => {
+              setDb((prev) => ({
+                ...prev,
+                places: (prev.places ?? []).filter((p) => p.id !== placeId),
+              }));
+              pushToast('맛집 마커가 삭제되었습니다.');
+            }}
+            onToggleLikePlace={(placeId: string, memberId: string) => {
+              setDb((prev) => ({
+                ...prev,
+                places: (prev.places ?? []).map((p) => {
+                  if (p.id !== placeId) return p;
+                  const curLikes = p.likes ?? [];
+                  const has = curLikes.includes(memberId);
+                  return {
+                    ...p,
+                    likes: has
+                      ? curLikes.filter((id) => id !== memberId)
+                      : [...curLikes, memberId],
+                  };
+                }),
+              }));
+            }}
+            onUpdateSettings={(nextSettings: BoardSettings) =>
+              setDb((prev) => ({ ...prev, settings: nextSettings }))
+            }
+            onNotify={pushToast}
+          />
+        )}
+
+        {/* 탭 4: 게임 (누구나 참석자 체크 + 관리자 최대 참석자 지정 + 카톡 공유) */}
         {activeTab === 'games' && (
           <GamesTabView
             boardName={db.settings.boardName}
@@ -1016,10 +1069,10 @@ export function App() {
           />
         )}
 
-        {/* 탭 4: 계산기 (자동계산기 미구현 탭) */}
+        {/* 탭 5: 계산기 (자동계산기 미구현 탭) */}
         {activeTab === 'calculator' && <CalculatorPlaceholderView />}
 
-        {/* 탭 5: 설정 */}
+        {/* 탭 6: 설정 */}
         {activeTab === 'settings' && (
           <AdminSettingsModal
             snapshot={db}
@@ -1065,10 +1118,21 @@ export function App() {
                   };
                 }
 
+                const nameMap = new Map(nextMembers.map((m) => [m.id, m.name]));
+                const nextPlaces = Array.isArray(prev.places)
+                  ? prev.places.map((p) => {
+                      const updatedName = nameMap.get(p.createdBy);
+                      return updatedName && updatedName !== p.createdByName
+                        ? { ...p, createdByName: updatedName }
+                        : p;
+                    })
+                  : prev.places;
+
                 return {
                   ...prev,
                   members: nextMembers,
                   gameConfig: nextGameConfig,
+                  places: nextPlaces,
                 };
               })
             }

@@ -139,12 +139,18 @@ function hasCustomSettings(snap: BoardDatabaseSnapshot): boolean {
     snap.settings.boardName !== '워크보드' ||
     snap.settings.weekStartsOn !== 1 ||
     snap.settings.showCommonRow !== true ||
-    snap.settings.kakaoTargetRoom !== '팀 공지방'
+    snap.settings.kakaoTargetRoom !== '팀 공지방' ||
+    Boolean(snap.settings.naverMapClientId?.trim())
   );
 }
 
+function hasCustomPlaces(snap: BoardDatabaseSnapshot): boolean {
+  if (!Array.isArray(snap.places) || snap.places.length === 0) return false;
+  return snap.places.some((p) => !p.id.startsWith('place-seed-'));
+}
+
 /**
- * 스냅샷에 사용자가 변경한 색상·항목·멤버·일정·종합 설정이 포함되어 있는지 판별합니다.
+ * 스냅샷에 사용자가 변경한 색상·항목·멤버·일정·종합·맛집 설정이 포함되어 있는지 판별합니다.
  * 키 버전이 v5 -> v6로 바뀌면서 v6에 기본 시드만 자동 생성된 경우,
  * 사용자가 실제로 수정해 두었던 v5(또는 이전 버전) 데이터를 자동 복원하기 위해 사용합니다.
  */
@@ -154,7 +160,8 @@ function hasAnyUserCustomization(snap: BoardDatabaseSnapshot): boolean {
     hasCustomMembers(snap) ||
     hasCustomSchedules(snap) ||
     hasCustomPolls(snap) ||
-    hasCustomSettings(snap)
+    hasCustomSettings(snap) ||
+    hasCustomPlaces(snap)
   );
 }
 
@@ -224,7 +231,7 @@ export function upgradeSnapshotNonDestructive(
       : fallbackSeed.layers;
 
   return {
-    version: 7,
+    version: 8,
     exportedAt: parsed.exportedAt || new Date().toISOString(),
     settings: {
       ...fallbackSeed.settings,
@@ -242,6 +249,8 @@ export function upgradeSnapshotNonDestructive(
       ? { ...fallbackSeed.botHeartbeat, ...parsed.botHeartbeat }
       : fallbackSeed.botHeartbeat,
     gameConfig: normalizeGameConfig(parsed.gameConfig, members),
+    // 기존 사용 중인 실서버 보드에 가짜 샘플 맛집이 끼어들지 않도록 기존 보드는 빈 배열([])로 비파괴 확장
+    places: Array.isArray(parsed.places) ? parsed.places : [],
   };
 }
 

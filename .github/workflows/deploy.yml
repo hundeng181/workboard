@@ -40,6 +40,7 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID || vars.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID || vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_BOARD_ID: ${{ secrets.VITE_FIREBASE_BOARD_ID || vars.VITE_FIREBASE_BOARD_ID }}
+          VITE_NAVER_MAP_CLIENT_ID: ${{ secrets.VITE_NAVER_MAP_CLIENT_ID || vars.VITE_NAVER_MAP_CLIENT_ID }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

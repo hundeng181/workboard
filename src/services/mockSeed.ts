@@ -2,6 +2,7 @@ import {
   COMMON_ROW_ID,
   type BoardDatabaseSnapshot,
   type Member,
+  type PlaceItem,
   type PollItem,
   type PollTemplate,
   type ScheduleItem,
@@ -413,8 +414,37 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
     },
   ];
 
+  const places: PlaceItem[] = [
+    {
+      id: 'place-seed-1',
+      name: '을지로 골목곰탕',
+      category: '한식',
+      featureNote: '국물이 깔끔해서 점심 해장 최고 · 11시 40분 전 방문 추천',
+      lat: 37.5663,
+      lng: 126.9912,
+      addressHint: '을지로3가역 도보 3분',
+      createdBy: 'm-1',
+      createdByName: '김민준',
+      likes: ['m-1', 'm-2', 'm-5'],
+      createdAt: isoAtHours(-30),
+    },
+    {
+      id: 'place-seed-2',
+      name: '시청 로스터리 라운지',
+      category: '카페·디저트',
+      featureNote: '드립커피 가성비 좋고 좌석 넓어서 팀 티타임하기 좋음',
+      lat: 37.5655,
+      lng: 126.9784,
+      addressHint: '시청역 인근',
+      createdBy: 'm-2',
+      createdByName: '이서연',
+      likes: ['m-2', 'm-4'],
+      createdAt: isoAtHours(-14),
+    },
+  ];
+
   return {
-    version: 3,
+    version: 8,
     exportedAt: new Date().toISOString(),
     settings: {
       boardName: '워크보드',
@@ -444,5 +474,6 @@ export function createInitialSeedSnapshot(): BoardDatabaseSnapshot {
       weights: Object.fromEntries(members.map((m) => [m.id, 10])),
       winnerCount: 1,
     },
+    places,
   };
 }

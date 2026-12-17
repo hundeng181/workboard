@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Dices,
   LogOut,
+  MapPin,
   Moon,
   Share2,
   SlidersHorizontal,
@@ -256,7 +257,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       </div>
 
-      {/* 상단 탭 바: 일정 | 종합 | 게임 | 계산기 | 설정 */}
+      {/* 상단 탭 바: 일정 | 종합 | 맛집 | 게임 | 계산기 | 설정 */}
       <nav className="top-tabs-bar" role="tablist" aria-label="메인 탭 메뉴">
         <button
           id="tab-schedule"
@@ -266,7 +267,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           className={`top-tab-btn ${activeTab === 'schedule' ? 'top-tab-btn--active' : ''}`}
           onClick={() => onSelectTab('schedule')}
         >
-          <CalendarDays size={13} />
+          <CalendarDays size={12} />
           <span>일정</span>
         </button>
 
@@ -278,11 +279,23 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           className={`top-tab-btn ${activeTab === 'polls' ? 'top-tab-btn--active' : ''}`}
           onClick={() => onSelectTab('polls')}
         >
-          <ClipboardCheck size={13} />
+          <ClipboardCheck size={12} />
           <span>종합</span>
           {activePollCount > 0 && (
             <span className="tab-count-pill">{activePollCount}</span>
           )}
+        </button>
+
+        <button
+          id="tab-places"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'places'}
+          className={`top-tab-btn ${activeTab === 'places' ? 'top-tab-btn--active' : ''}`}
+          onClick={() => onSelectTab('places')}
+        >
+          <MapPin size={12} />
+          <span>맛집</span>
         </button>
 
         <button
@@ -293,7 +306,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           className={`top-tab-btn ${activeTab === 'games' ? 'top-tab-btn--active' : ''}`}
           onClick={() => onSelectTab('games')}
         >
-          <Dices size={13} />
+          <Dices size={12} />
           <span>게임</span>
         </button>
 
@@ -307,7 +320,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           }`}
           onClick={() => onSelectTab('calculator')}
         >
-          <Calculator size={13} />
+          <Calculator size={12} />
           <span>계산기</span>
         </button>
 
@@ -319,7 +332,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           className={`top-tab-btn ${activeTab === 'settings' ? 'top-tab-btn--active' : ''}`}
           onClick={() => onSelectTab('settings')}
         >
-          <SlidersHorizontal size={13} />
+          <SlidersHorizontal size={12} />
           <span>설정</span>
         </button>
       </nav>
