@@ -6,6 +6,7 @@ import {
   Lock,
   LogIn,
   LogOut,
+  RotateCcw,
   UserCheck,
   UserPlus,
 } from 'lucide-react';
@@ -21,11 +22,13 @@ interface LoginGateProps {
   boardName: string;
   members: Member[];
   isCloudConfigured: boolean;
+  isCloudHydrated: boolean;
   isAuthLoading: boolean;
   cloudUser: CloudGoogleUser | null;
   authError: string | null;
   onGoogleSignIn: () => void;
   onGoogleSignOut: () => void;
+  onRetryCloudSync: () => void;
   onClaimExistingMember: (memberId: string) => void;
   onRegisterNewGoogleMember: (name: string) => void;
   onLocalSelectLogin: (memberId: string) => void;
@@ -35,11 +38,13 @@ export const LoginGate: React.FC<LoginGateProps> = ({
   boardName,
   members,
   isCloudConfigured,
+  isCloudHydrated,
   isAuthLoading,
   cloudUser,
   authError,
   onGoogleSignIn,
   onGoogleSignOut,
+  onRetryCloudSync,
   onClaimExistingMember,
   onRegisterNewGoogleMember,
   onLocalSelectLogin,
@@ -133,9 +138,10 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                 display: 'flex',
                 gap: 7,
                 alignItems: 'flex-start',
+                lineHeight: 1.45,
               }}
             >
-              <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+              <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
               <span>{authError}</span>
             </div>
           )}
@@ -145,7 +151,6 @@ export const LoginGate: React.FC<LoginGateProps> = ({
              =============================================================== */}
           {isCloudConfigured ? (
             cloudUser ? (
-              /* Google 로그인은 완료되었으나 아직 보드 멤버와 최초 1회 매칭되지 않은 경우 */
               <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
                 <div
                   style={{
@@ -193,6 +198,35 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                     <span>계정 변경</span>
                   </button>
                 </div>
+
+                {!isCloudHydrated ? (
+                  authError ? (
+                    <button
+                      id="btn-retry-cloud-sync"
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ width: '100%', padding: '10px 12px' }}
+                      onClick={onRetryCloudSync}
+                    >
+                      <RotateCcw size={14} />
+                      <span>규칙 게시 완료 · 클라우드 연결 다시 시도</span>
+                    </button>
+                  ) : (
+                    <div
+                      style={{
+                        padding: '12px',
+                        textAlign: 'center',
+                        fontSize: 12,
+                        color: 'var(--text-muted)',
+                        background: 'var(--bg-subtle)',
+                        borderRadius: 'var(--radius-sm)',
+                      }}
+                    >
+                      클라우드 실시간 보드를 불러오는 중입니다...
+                    </div>
+                  )
+                ) : (
+                  <>
 
                 {claimableMembers.length > 0 && (
                   <div className="segmented-bar">
@@ -283,6 +317,8 @@ export const LoginGate: React.FC<LoginGateProps> = ({
                       <span>새 멤버로 등록하고 시작</span>
                     </button>
                   </form>
+                )}
+                  </>
                 )}
               </div>
             ) : (

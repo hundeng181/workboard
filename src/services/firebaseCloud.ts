@@ -267,7 +267,20 @@ export async function fetchOrInitializeCloudBoard(params: {
   }
 
   const boardRef = doc(svc.firestore, 'workboards', getBoardDocId());
-  const snap = await getDoc(boardRef);
+  let snap;
+  try {
+    snap = await getDoc(boardRef);
+  } catch (err: unknown) {
+    const code =
+      err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
+    const msg = err instanceof Error ? err.message : '';
+    if (code === 'permission-denied' || msg.includes('insufficient permissions')) {
+      throw new Error(
+        'Firestore 보안 규칙이 아직 게시되지 않았습니다. Firebase 콘솔 > Firestore Database > 상단 [규칙(Rules)] 탭에서 규칙을 붙여넣고 반드시 [게시] 버튼을 눌러주세요.'
+      );
+    }
+    throw err;
+  }
 
   if (snap.exists()) {
     const data = snap.data() as { snapshotJson?: string };

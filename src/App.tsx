@@ -168,11 +168,14 @@ export function App() {
   }, [isCloudConfigured]);
 
   // 2) Google 로그인 완료 시 Firestore 클라우드 보드 로드 및 실시간 양방향 구독
+  const [cloudRetryNonce, setCloudRetryNonce] = useState<number>(0);
+
   useEffect(() => {
     if (!isCloudConfigured || !cloudUser) return;
 
     let cancelled = false;
     let unsubSnapshot: (() => void) | null = null;
+    setAuthError(null);
 
     (async () => {
       try {
@@ -220,7 +223,7 @@ export function App() {
       cancelled = true;
       if (unsubSnapshot) unsubSnapshot();
     };
-  }, [isCloudConfigured, cloudUser, pushToast]);
+  }, [isCloudConfigured, cloudUser, cloudRetryNonce, pushToast]);
 
   // 3) 로컬 저장 및 클라우드 실시간 푸시 (원격 하이드레이션 완료 후 실제 변경분만 전송)
   useEffect(() => {
@@ -558,11 +561,16 @@ export function App() {
         boardName={db.settings.boardName}
         members={db.members}
         isCloudConfigured={isCloudConfigured}
+        isCloudHydrated={isCloudHydrated}
         isAuthLoading={isAuthLoading}
         cloudUser={cloudUser}
         authError={authError}
         onGoogleSignIn={handleGoogleSignIn}
         onGoogleSignOut={handleLogout}
+        onRetryCloudSync={() => {
+          setAuthError(null);
+          setCloudRetryNonce((n) => n + 1);
+        }}
         onClaimExistingMember={handleClaimExistingMember}
         onRegisterNewGoogleMember={handleRegisterNewGoogleMember}
         onLocalSelectLogin={handleLocalSelectLogin}
