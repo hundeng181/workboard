@@ -266,20 +266,32 @@ export async function fetchOrInitializeCloudBoard(params: {
     return { snapshot: params.localSnapshot, initializedNow: false };
   }
 
+  if (svc.auth.currentUser) {
+    await svc.auth.currentUser.getIdToken().catch(() => {});
+  }
+
   const boardRef = doc(svc.firestore, 'workboards', getBoardDocId());
   let snap;
   try {
     snap = await getDoc(boardRef);
-  } catch (err: unknown) {
-    const code =
-      err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
-    const msg = err instanceof Error ? err.message : '';
-    if (code === 'permission-denied' || msg.includes('insufficient permissions')) {
-      throw new Error(
-        'Firestore 보안 규칙이 아직 게시되지 않았습니다. Firebase 콘솔 > Firestore Database > 상단 [규칙(Rules)] 탭에서 규칙을 붙여넣고 반드시 [게시] 버튼을 눌러주세요.'
-      );
+  } catch (firstErr: unknown) {
+    // 규칙 게시 직후 토큰 갱신 지연 대비 1회 강제 토큰 리프레시 후 재시도
+    if (svc.auth.currentUser) {
+      await svc.auth.currentUser.getIdToken(true).catch(() => {});
     }
-    throw err;
+    try {
+      snap = await getDoc(boardRef);
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
+      const msg = err instanceof Error ? err.message : '';
+      if (code === 'permission-denied' || msg.includes('insufficient permissions')) {
+        throw new Error(
+          'Firestore 보안 규칙 반영 대기 중이거나 권한이 거부되었습니다. 잠시 후 아래 [클라우드 연결 다시 시도] 또는 새로고침을 눌러주세요.'
+        );
+      }
+      throw firstErr instanceof Error ? firstErr : new Error('클라우드 연결 오류');
+    }
   }
 
   if (snap.exists()) {
